@@ -21,3 +21,4 @@ v0.7.0 的 `develop` 和 `main` 首次任务在 `playwright install --with-deps`
 - 官方注册表返回 `linux/amd64` 镜像清单。工作流摘要和锁文件中的 Playwright 版本已核对，`npm test -- --list` 列出四个项目共 100 项。`npm run build -- --base=/aitxt/` 通过。
 - 本地 Chromium 桌面与手机视口、Firefox 项目合计通过 75 项回归。
 - 云工作区网络拒绝了镜像层下载。镜像拉取、启动和四项目实测以 [开发分支 CI](https://github.com/bjyueshifzy/aitxt/actions?query=branch%3Adevelop) 和 [测试分支 CI](https://github.com/bjyueshifzy/aitxt/actions?query=branch%3Atest) 为准。
+- `develop` 首次容器验收中，Chromium 和 WebKit 共通过 75 项。Firefox 检查到容器默认用户与 `/github/home` 的所有者不同，因而拒绝启动。调整为使用镜像内拥有该目录的 `pwuser`，并对调整后的候选重新执行完整 CI。[首轮容器验收](https://github.com/bjyueshifzy/aitxt/actions/runs/47214140628)
