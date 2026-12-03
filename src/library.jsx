@@ -8,7 +8,12 @@ export const themes = [
   { id: 'sepia', name: '暖纸' },
   { id: 'night', name: '夜读' },
 ]
-export const defaultPreferences = { fontSize: 20, theme: 'paper' }
+export const lineSpacings = [
+  { id: 'compact', name: '紧凑', height: 1.65 },
+  { id: 'standard', name: '标准', height: 1.95 },
+  { id: 'wide', name: '宽松', height: 2.25 },
+]
+export const defaultPreferences = { fontSize: 20, theme: 'paper', lineSpacing: 'standard' }
 
 const LibraryContext = createContext(null)
 
@@ -46,6 +51,7 @@ function sanitizeLibrary(value) {
     preferences: {
       fontSize: fontSizes.includes(preferences?.fontSize) ? preferences.fontSize : defaultPreferences.fontSize,
       theme: themes.some((theme) => theme.id === preferences?.theme) ? preferences.theme : defaultPreferences.theme,
+      lineSpacing: lineSpacings.some((spacing) => spacing.id === preferences?.lineSpacing) ? preferences.lineSpacing : defaultPreferences.lineSpacing,
     },
   }
 }
