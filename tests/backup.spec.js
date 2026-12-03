@@ -163,6 +163,47 @@ test('R16 · keep the device reading settings when restoring books and progress'
   await expect(dialog.getByText('这个备份无需合入新记录。')).toBeVisible()
 })
 
+test('R18 · restore only the selected library categories', async ({ page }) => {
+  await page.goto('/shelf')
+  const input = page.locator('input[type="file"]')
+  const dialog = backupDialog(page)
+  const bookmarks = dialog.getByRole('checkbox', { name: '恢复收藏' })
+  const positions = dialog.getByRole('checkbox', { name: '恢复章节进度' })
+  const settings = dialog.getByRole('checkbox', { name: /使用备份中的阅读设置/ })
+  const confirm = dialog.getByRole('button', { name: '确认恢复' })
+  const progress = { [mist]: { 2: { chapter: 2, paragraph: 2, offset: 0.5, percent: 30, updatedAt: 200 } } }
+
+  await input.setInputFiles(backupFile({ bookmarks: { [river]: 100 }, positions: progress }))
+  await positions.uncheck()
+  await settings.uncheck()
+  await bookmarks.uncheck()
+  await expect(confirm).toBeDisabled()
+  await expect(dialog.getByText('这个备份无需合入新记录。')).toBeVisible()
+  await bookmarks.focus()
+  await page.keyboard.press('Space')
+  await expect(dialog.getByText('将恢复1 部收藏。')).toBeVisible()
+  await confirm.click()
+  await expect(backupStatus(page)).toHaveText('已恢复1 部收藏。')
+  await expect(page.getByRole('link', { name: '江南慢', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: /最近阅读/ }).click()
+  await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()
+
+  await input.setInputFiles(backupFile({ bookmarks: { [orbit]: 300 }, positions: progress }))
+  await expect(bookmarks).toBeChecked()
+  await expect(positions).toBeChecked()
+  await expect(settings).toBeChecked()
+  await bookmarks.uncheck()
+  await settings.uncheck()
+  await expect(dialog.getByText('将恢复1 章进度。')).toBeVisible()
+  await confirm.click()
+  await expect(backupStatus(page)).toHaveText('已恢复1 章进度。')
+  await page.reload()
+  await expect(page.getByRole('link', { name: '继续阅读' })).toHaveAttribute('href', chapter(mist, 2))
+  await page.getByRole('link', { name: /^我的收藏/ }).click()
+  await expect(page.locator('.shelf-row')).toHaveCount(1)
+  await expect(page.getByRole('link', { name: '江南慢', exact: true })).toBeVisible()
+})
+
 test('R10 · invalid files and a rejected storage write leave the library intact', async ({ page }) => {
   await page.addInitScript(() => {
     const setItem = Storage.prototype.setItem

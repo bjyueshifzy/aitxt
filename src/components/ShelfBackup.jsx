@@ -4,6 +4,8 @@ import { downloadBackup, planRestore, readBackup } from '../library-backup.js'
 import { lineSpacings, themes } from '../library-storage.js'
 import { useLibrary } from '../library.jsx'
 
+const allRestoreOptions = { restoreBookmarks: true, restorePositions: true, restorePreferences: true }
+
 function restoreSummary({ bookmarks, positions, preferences }) {
   const items = []
   if (bookmarks) items.push(`${bookmarks} 部收藏`)
@@ -21,8 +23,7 @@ export function ShelfBackup() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
-  const [restorePreferences, setRestorePreferences] = useState(true)
-  const options = { restorePreferences }
+  const [options, setOptions] = useState(allRestoreOptions)
   const preview = choice && restoreSummary(planRestore(library, choice.backup, options).counts)
 
   async function chooseBackup(event) {
@@ -32,7 +33,7 @@ export function ShelfBackup() {
 
     setMessage('')
     setProblem('')
-    setRestorePreferences(true)
+    setOptions(allRestoreOptions)
     setLoading(true)
     try {
       const backup = await readBackup(file)
@@ -43,6 +44,11 @@ export function ShelfBackup() {
     } finally {
       setLoading(false)
     }
+  }
+
+  function changeOption(event) {
+    const { name, checked } = event.currentTarget
+    setOptions((previous) => ({ ...previous, [name]: checked }))
   }
 
   function confirmRestore() {
@@ -85,14 +91,24 @@ export function ShelfBackup() {
         {choice && (
           <div className="backup-preview">
             <p className="backup-file">{choice.name}</p>
-            <p>{preview ? `将恢复${preview}。` : '这个备份无需合入新记录。'}</p>
-            <label className="backup-settings">
-              <input type="checkbox" checked={restorePreferences} onChange={(event) => setRestorePreferences(event.target.checked)} />
-              <span>
-                使用备份中的阅读设置
-                <small>{choice.backup.preferences.fontSize}px · {lineSpacings.find(({ id }) => id === choice.backup.preferences.lineSpacing).name}行距 · {themes.find(({ id }) => id === choice.backup.preferences.theme).name}</small>
-              </span>
-            </label>
+            <p aria-live="polite">{preview ? `将恢复${preview}。` : '这个备份无需合入新记录。'}</p>
+            <div className="backup-options" role="group" aria-label="恢复内容">
+              <label className="backup-settings">
+                <input type="checkbox" name="restoreBookmarks" checked={options.restoreBookmarks} onChange={changeOption} />
+                <span>恢复收藏</span>
+              </label>
+              <label className="backup-settings">
+                <input type="checkbox" name="restorePositions" checked={options.restorePositions} onChange={changeOption} />
+                <span>恢复章节进度</span>
+              </label>
+              <label className="backup-settings">
+                <input type="checkbox" name="restorePreferences" checked={options.restorePreferences} onChange={changeOption} />
+                <span>
+                  使用备份中的阅读设置
+                  <small>{choice.backup.preferences.fontSize}px · {lineSpacings.find(({ id }) => id === choice.backup.preferences.lineSpacing).name}行距 · {themes.find(({ id }) => id === choice.backup.preferences.theme).name}</small>
+                </span>
+              </label>
+            </div>
             {choice.backup.skipped > 0 && <p>已跳过 {choice.backup.skipped} 条当前书库中没有对应作品或章节的记录。</p>}
           </div>
         )}
