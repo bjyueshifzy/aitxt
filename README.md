@@ -26,6 +26,8 @@ npm test
 
 完整验收涵盖 Chromium 桌面和手机视口、Firefox 桌面与 WebKit 手机视口。Playwright 会用 `.playwright-dist/` 中的独立构建在端口 4173 启动验收预览。若环境已提供 Chromium，可以设定 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 后选择 `desktop` 和 `mobile` 项目执行。
 
+GitHub Actions 在预装浏览器和系统依赖的官方 Playwright 镜像中运行。升级锁文件中的 Playwright 时，同步更新 [CI 镜像的版本和摘要](.github/workflows/quality.yml)。
+
 ## 内容与本地数据
 
 - 书目位于 `src/data/catalog.js`，小说正文位于 `src/data/stories.js`。增补章节时沿用既有作品标识和章节编号，保留深链接及阅读进度。作品及署名为本项目创作的演示内容，插画由生成式图像工具制作后转换为响应式 WebP。
@@ -47,4 +49,5 @@ npm test
 - [书架筛选验收](docs/acceptance-05.md)
 - [备份恢复选项验收](docs/acceptance-06.md)
 - [按类别恢复备份验收](docs/acceptance-07.md)
+- [浏览器验收环境记录](docs/acceptance-08.md)
 - [首轮计划](docs/iteration-01.md) · [首轮验收与交付记录](docs/acceptance-01.md)
