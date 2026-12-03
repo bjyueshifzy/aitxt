@@ -1,0 +1,97 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import { clamp, useLibrary } from './library.jsx'
+
+const startingPosition = { paragraph: 0, offset: 0, percent: 0 }
+
+function scrollRange() {
+  return Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+}
+
+function viewportAnchor() {
+  return Math.min(210, window.innerHeight * 0.34)
+}
+
+function measurePosition(body) {
+  const range = scrollRange()
+  const y = clamp(window.scrollY, 0, range)
+  if (y <= 1) return startingPosition
+
+  const paragraphs = body.children
+  if (range - y <= 1) return { paragraph: paragraphs.length - 1, offset: 1, percent: 100 }
+
+  const anchor = viewportAnchor()
+  let paragraph = 0
+
+  while (paragraph < paragraphs.length - 1 && paragraphs[paragraph + 1].getBoundingClientRect().top <= anchor) {
+    paragraph += 1
+  }
+
+  const bounds = paragraphs[paragraph].getBoundingClientRect()
+  return { paragraph, offset: clamp((anchor - bounds.top) / bounds.height), percent: 100 * y / range }
+}
+
+function restorePosition(body, position) {
+  if (position.percent === 0) {
+    window.scrollTo(0, 0)
+    return
+  }
+
+  if (position.percent === 100) {
+    window.scrollTo(0, scrollRange())
+    return
+  }
+
+  const paragraph = body.children[position.paragraph]
+  const bounds = paragraph.getBoundingClientRect()
+  const y = window.scrollY + bounds.top + bounds.height * position.offset - viewportAnchor()
+  window.scrollTo(0, clamp(y, 0, scrollRange()))
+}
+
+export function useReaderPosition(book, chapter, body) {
+  const { history, savePosition } = useLibrary()
+  const previous = history[book.id]
+  const initial = useRef(previous?.chapter === chapter.number ? previous : startingPosition)
+  const [progress, setProgress] = useState(Math.round(initial.current.percent))
+
+  useLayoutEffect(() => {
+    const readingBody = body.current
+    restorePosition(readingBody, initial.current)
+    setProgress(Math.round(measurePosition(readingBody).percent))
+    const { paragraph, offset, percent } = initial.current
+    savePosition(book.id, chapter.number, { paragraph, offset, percent })
+
+    let timer = 0
+    let pending = null
+
+    function flush() {
+      window.clearTimeout(timer)
+      timer = 0
+      if (!pending) return
+      savePosition(book.id, chapter.number, pending)
+      pending = null
+    }
+
+    function onScroll() {
+      pending = measurePosition(readingBody)
+      setProgress(Math.round(pending.percent))
+      if (!timer) timer = window.setTimeout(flush, 320)
+    }
+
+    function onVisibilityChange() {
+      if (document.visibilityState === 'hidden') flush()
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      flush()
+    }
+  }, [body, book.id, chapter.number, savePosition])
+
+  return progress
+}

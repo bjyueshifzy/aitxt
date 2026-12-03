@@ -82,14 +82,8 @@ export const books = catalog.map((book) => ({
   chapters: stories[book.id].map((chapter, index) => ({ ...chapter, number: index + 1 })),
 }))
 
-export const featuredBook = books[0]
-
 export function getBook(id) {
   return books.find((book) => book.id === id)
-}
-
-export function firstChapterPath(book) {
-  return chapterPath(book, book.chapters[0])
 }
 
 export function chapterPath(book, chapter) {

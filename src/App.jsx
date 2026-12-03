@@ -3,6 +3,10 @@ import { Link, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { BookOpen, MapPinOff } from 'lucide-react'
 import { Header, Footer } from './components/SiteChrome.jsx'
 import { BookDetails, Discover, Home } from './pages.jsx'
+import { Reader } from './Reader.jsx'
+import { Shelf } from './Shelf.jsx'
+import { StorageNotice } from './components/LibraryActions.jsx'
+import { LibraryProvider } from './library.jsx'
 import { usePageTitle } from './page-title.js'
 
 function ScrollToPage() {
@@ -19,6 +23,7 @@ function SiteLayout() {
       <a className="skip-link" href="#main-content">跳到主要内容</a>
       <Header />
       <main id="main-content" tabIndex={-1} className="site-main">
+        <div className="container site-notice"><StorageNotice /></div>
         <Outlet />
       </main>
       <Footer />
@@ -39,16 +44,18 @@ export function NotFound({ title = '这个页面找不到了', to = '/discover',
 
 export function App() {
   return (
-    <>
+    <LibraryProvider>
       <ScrollToPage />
       <Routes>
+        <Route path="read/:bookId/:chapterNumber" element={<Reader />} />
         <Route element={<SiteLayout />}>
           <Route index element={<Home />} />
           <Route path="discover" element={<Discover />} />
+          <Route path="shelf" element={<Shelf />} />
           <Route path="book/:bookId" element={<BookDetails />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
-    </>
+    </LibraryProvider>
   )
 }

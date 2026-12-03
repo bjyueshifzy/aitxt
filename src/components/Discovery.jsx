@@ -15,7 +15,9 @@ import {
   Telescope,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { books, firstChapterPath, genres } from '../data/catalog.js'
+import { books, genres } from '../data/catalog.js'
+import { useLibrary } from '../library.jsx'
+import { readingPath } from './LibraryActions.jsx'
 
 const genreIcons = {
   奇幻: Mountain,
@@ -85,6 +87,8 @@ const spotlight = [
 export function Spotlight() {
   const [slide, setSlide] = useState(0)
   const { book, artwork } = spotlight[slide]
+  const { history } = useLibrary()
+  const position = history[book.id]
 
   function move(direction) {
     setSlide((index) => (index + direction + spotlight.length) % spotlight.length)
@@ -103,7 +107,7 @@ export function Spotlight() {
           <p className="spotlight-description">{book.description}</p>
         </div>
         <div className="spotlight-links">
-          <Link className="button spotlight-primary" to={firstChapterPath(book)}><BookOpen size={19} aria-hidden="true" />开始阅读<ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link className="button spotlight-primary" to={readingPath(book, position)}><BookOpen size={19} aria-hidden="true" />{position ? '继续阅读' : '开始阅读'}<ArrowRight size={17} aria-hidden="true" /></Link>
           <Link className="spotlight-details" to={`/book/${book.id}`}>作品详情<ArrowDownRight size={16} aria-hidden="true" /></Link>
         </div>
       </div>
