@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Bookmark, BookOpen, Search, X } from 'lucide-react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, matchPath, useLocation, useNavigate } from 'react-router-dom'
 
 function Brand() {
   return (
@@ -21,7 +21,7 @@ function SearchForm() {
 
   function search(event) {
     event.preventDefault()
-    const searchParams = new URLSearchParams(location.pathname === '/discover' ? location.search : '')
+    const searchParams = new URLSearchParams(matchPath('/discover', location.pathname) ? location.search : '')
     const term = value.trim()
     if (term) searchParams.set('q', term)
     else searchParams.delete('q')

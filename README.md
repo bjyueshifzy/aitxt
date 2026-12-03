@@ -13,6 +13,10 @@ npm run dev
 
 本地开发地址为 `http://localhost:3000/`。执行 `npm run build` 生成 `dist/`，再用 `npm run preview` 本地验收生产构建。部署时将页面路由回退到 `index.html`，直接提供 `assets/`、`art/` 和 `offline-worker.js`。部署到绝对子路径时，构建和预览使用同一个 `--base`，例如 `npm run build -- --base /aitxt/`。
 
+## 发布
+
+推送到 `main` 后，GitHub Actions 构建 `/aitxt/` 站点，同步静态文件到 `gh-pages`，并请求 GitHub Pages 更新。发布源为 `gh-pages` 的根目录。也可以在 Actions 中对 `main` 手动运行 **Publish to GitHub Pages**。[公开站点](https://bjyueshifzy.github.io/aitxt/)
+
 ## 验收
 
 ```sh

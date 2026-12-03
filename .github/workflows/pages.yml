@@ -1,0 +1,58 @@
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build the Pages site
+        run: |
+          npm run build -- --base=/aitxt/
+          node build/github-pages.js
+      - name: Publish gh-pages and request a Pages build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo "Skipping a superseded main commit."
+            exit 0
+          fi
+
+          git fetch --no-tags --depth=1 origin refs/heads/gh-pages
+          publish_dir="$RUNNER_TEMP/aitxt-gh-pages"
+          git worktree add --detach "$publish_dir" FETCH_HEAD
+          git -C "$publish_dir" rm --quiet -r -- .
+          cp -a dist/. "$publish_dir/"
+
+          git -C "$publish_dir" add --all
+          if ! git -C "$publish_dir" diff --cached --quiet; then
+            git -C "$publish_dir" -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "deploy(pages): publish $GITHUB_SHA"
+            git -C "$publish_dir" push origin HEAD:refs/heads/gh-pages
+          fi
+
+          # A push made with GITHUB_TOKEN does not trigger the branch's Pages build.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status
