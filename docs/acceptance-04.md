@@ -12,3 +12,8 @@
 - 接近章末时继续打开原章。显示进度向下取整，使 100% 与抵达章末的操作一致。末章显示「回到末章」，目录仍可直接打开任一章节。
 - Chromium 桌面、手机视口和 Firefox 执行 12 项 R9 和 R13 定向回归并通过。最终候选见 [测试分支 CI](https://github.com/bjyueshifzy/aitxt/actions?query=branch%3Atest)。
 - 需求、任务、检查点和夜间收尾范围见 [夜间迭代计划](iteration-03.md)。
+
+## v0.4.1 窗口重排验收
+
+- v0.4.0 在 Chromium 将窗口从 390px 拉宽至 1024px 时，原读点偏离阅读锚点约 406px。
+- R14 的回归检查覆盖拉宽、还原窗口宽度和离开阅读页。修复后读点与锚点偏差小于 4px，原章节记录保持一致。Chromium 桌面、手机视口和 Firefox 共通过 12 项定向检查。 [测试分支 CI](https://github.com/bjyueshifzy/aitxt/actions?query=branch%3Atest)

@@ -75,6 +75,8 @@ export function useReaderPosition(book, chapter, body, layout) {
     savePosition(book.id, chapter.number, { paragraph, offset, percent })
 
     let timer = 0
+    let viewportWidth = window.innerWidth
+    let resizedScrollY = null
 
     function flush() {
       window.clearTimeout(timer)
@@ -84,7 +86,21 @@ export function useReaderPosition(book, chapter, body, layout) {
       pending.current = null
     }
 
+    function onResize() {
+      const width = window.innerWidth
+      if (width === viewportWidth) return false
+
+      viewportWidth = width
+      restorePosition(readingBody, latest.current)
+      resizedScrollY = window.scrollY
+      setProgress(Math.floor(measurePosition(readingBody).percent))
+      return true
+    }
+
     function onScroll() {
+      // The browser may dispatch a scroll event as part of the viewport change.
+      if (onResize() || window.scrollY === resizedScrollY) return
+      resizedScrollY = null
       pending.current = { ...measurePosition(readingBody), updatedAt: Date.now() }
       latest.current = pending.current
       setProgress(Math.floor(pending.current.percent))
@@ -96,11 +112,13 @@ export function useReaderPosition(book, chapter, body, layout) {
     }
 
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onResize)
     window.addEventListener('pagehide', flush)
     document.addEventListener('visibilitychange', onVisibilityChange)
 
     return () => {
       window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onResize)
       window.removeEventListener('pagehide', flush)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       flush()
