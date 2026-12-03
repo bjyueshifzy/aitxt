@@ -4,14 +4,14 @@ const cachePrefix = `juanjian.offline.${scope}|`
 const cacheName = `${cachePrefix}${revision}`
 const shell = new URL('index.html', scope).href
 const readyMarker = new URL('.offline-ready', scope).href
-const assetURLs = new Set(assets.map((asset) => new URL(asset, scope).href))
+const assetURLs = new Map(assets.map(({ path, integrity }) => [new URL(path, scope).href, integrity]))
 let preparing = null
 
 async function isPrepared() {
   if (!(await caches.match(readyMarker, { cacheName }))) return false
   const cache = await caches.open(cacheName)
   const keys = new Set((await cache.keys()).map((request) => request.url))
-  return Array.from(assetURLs).every((url) => keys.has(url))
+  return Array.from(assetURLs.keys()).every((url) => keys.has(url))
 }
 
 function prepareEdition() {
@@ -19,7 +19,7 @@ function prepareEdition() {
     preparing = (async () => {
       if (await isPrepared()) return
       const cache = await caches.open(cacheName)
-      const requests = Array.from(assetURLs, (url) => new Request(url, { cache: 'reload' }))
+      const requests = Array.from(assetURLs, ([url, integrity]) => new Request(url, { cache: 'reload', integrity }))
       await cache.addAll(requests)
       await cache.put(readyMarker, new Response(revision))
     })().finally(() => { preparing = null })

@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-本地开发地址为 `http://localhost:3000/`。执行 `npm run build` 生成 `dist/`，再用 `npm run preview` 本地验收生产构建。部署时将页面路由回退到 `index.html`，同时直接提供 `assets/` 与 `art/` 下的资源。
+本地开发地址为 `http://localhost:3000/`。执行 `npm run build` 生成 `dist/`，再用 `npm run preview` 本地验收生产构建。部署时将页面路由回退到 `index.html`，直接提供 `assets/`、`art/` 和 `offline-worker.js`。部署到绝对子路径时，构建和预览使用同一个 `--base`，例如 `npm run build -- --base /aitxt/`。
 
 ## 验收
 
@@ -27,6 +27,7 @@ npm test
 - 书目位于 `src/data/catalog.js`，小说正文位于 `src/data/stories.js`。增补章节时沿用既有作品标识和章节编号，保留深链接及阅读进度。作品及署名为本项目创作的演示内容，插画由生成式图像工具制作后转换为响应式 WebP。
 - 收藏、逐章进度与排版设置保存在当前浏览器的 `localStorage`，同一浏览器的标签页同步更新。已有版本保存的书架和最近章节会继续读取。浏览器阻止写入时，收藏和阅读进度可在当前页面会话使用。
 - 在「我的书架」的「书架备份」中可以导出 JSON 文件。恢复时补回缺失的收藏和较新的章节进度，经确认后应用备份里的排版设置。
+- HTTPS 或 localhost 上的生产构建提供「离线阅读」。在书架下载离线版后，可以断网打开作品与章节。移除离线版可释放内容缓存，阅读记录仍保存在浏览器。
 - 开发、测试和发布由 `develop`、`test`、`main` 分支依次承接。功能和修复分支在本地合并后清理。
 
 ## 项目资料
@@ -36,4 +37,5 @@ npm test
 - [用户故事与任务](docs/backlog.md)
 - [Git 分支规范](docs/git-workflow.md)
 - [第 2 轮验收与复盘](docs/acceptance-02.md)
+- [离线增量验收](docs/acceptance-03.md)
 - [首轮计划](docs/iteration-01.md) · [首轮验收与交付记录](docs/acceptance-01.md)

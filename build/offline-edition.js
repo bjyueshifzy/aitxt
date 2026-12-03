@@ -19,9 +19,13 @@ export function offlineEdition() {
       const source = await readFile(workerFile, 'utf8')
       const contents = await Promise.all(assets.map((file) => readFile(join(directory, file))))
       const hash = createHash('sha256').update(source)
-      for (const [index, path] of assets.entries()) hash.update(path).update(contents[index])
+      const filesWithIntegrity = assets.map((path, index) => {
+        const integrity = `sha256-${createHash('sha256').update(contents[index]).digest('base64')}`
+        hash.update(path).update(integrity)
+        return { path, integrity }
+      })
       const revision = hash.digest('hex').slice(0, 16)
-      const manifest = JSON.stringify({ assets, revision })
+      const manifest = JSON.stringify({ assets: filesWithIntegrity, revision })
       await writeFile(join(directory, workerName), source.replace('OFFLINE_EDITION_MANIFEST', manifest))
     },
   }
