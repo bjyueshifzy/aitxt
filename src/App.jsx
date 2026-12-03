@@ -1,0 +1,54 @@
+import { useLayoutEffect } from 'react'
+import { Link, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { BookOpen, MapPinOff } from 'lucide-react'
+import { Header, Footer } from './components/SiteChrome.jsx'
+import { BookDetails, Discover, Home } from './pages.jsx'
+import { usePageTitle } from './page-title.js'
+
+function ScrollToPage() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    if (!pathname.startsWith('/read/')) window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
+function SiteLayout() {
+  return (
+    <>
+      <a className="skip-link" href="#main-content">跳到主要内容</a>
+      <Header />
+      <main id="main-content" tabIndex={-1} className="site-main">
+        <Outlet />
+      </main>
+      <Footer />
+    </>
+  )
+}
+
+export function NotFound({ title = '这个页面找不到了', to = '/discover', action = '返回书库' }) {
+  usePageTitle(title)
+  return (
+    <section className="container missing-page">
+      <div className="empty-icon"><MapPinOff size={27} aria-hidden="true" /></div>
+      <h1>{title}</h1>
+      <Link className="button button-primary" to={to}><BookOpen size={17} aria-hidden="true" />{action}</Link>
+    </section>
+  )
+}
+
+export function App() {
+  return (
+    <>
+      <ScrollToPage />
+      <Routes>
+        <Route element={<SiteLayout />}>
+          <Route index element={<Home />} />
+          <Route path="discover" element={<Discover />} />
+          <Route path="book/:bookId" element={<BookDetails />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </>
+  )
+}
