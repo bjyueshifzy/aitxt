@@ -130,7 +130,7 @@ function ReaderContent({ book, chapter }) {
 function ReaderMissing({ book }) {
   usePageTitle('章节未找到')
   return (
-    <main className="container missing-page">
+    <main className="container missing-page" tabIndex={-1}>
       <div className="empty-icon"><BookOpen size={27} aria-hidden="true" /></div>
       <h1>这个章节找不到了</h1>
       <Link className="button button-primary" to={book ? `/book/${book.id}` : '/discover'}>{book ? '返回作品目录' : '返回书库'}<ArrowRight size={17} aria-hidden="true" /></Link>

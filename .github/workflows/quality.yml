@@ -1,0 +1,35 @@
+name: Reading site quality
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - test
+      - 'feature/**'
+      - 'fix/**'
+  pull_request:
+    branches: [main, develop, test]
+
+permissions:
+  contents: read
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Link, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { BookOpen, MapPinOff } from 'lucide-react'
 import { Header, Footer } from './components/SiteChrome.jsx'
@@ -9,11 +9,17 @@ import { StorageNotice } from './components/LibraryActions.jsx'
 import { LibraryProvider } from './library.jsx'
 import { usePageTitle } from './page-title.js'
 
-function ScrollToPage() {
+function PageNavigation() {
   const { pathname } = useLocation()
+  const previous = useRef(pathname)
+
   useLayoutEffect(() => {
-    if (!pathname.startsWith('/read/')) window.scrollTo(0, 0)
+    const main = document.querySelector('main')
+    if (!main?.matches('.reader-main')) window.scrollTo(0, 0)
+    if (previous.current !== pathname) main?.focus({ preventScroll: true })
+    previous.current = pathname
   }, [pathname])
+
   return null
 }
 
@@ -45,7 +51,7 @@ export function NotFound({ title = '这个页面找不到了', to = '/discover',
 export function App() {
   return (
     <LibraryProvider>
-      <ScrollToPage />
+      <PageNavigation />
       <Routes>
         <Route path="read/:bookId/:chapterNumber" element={<Reader />} />
         <Route element={<SiteLayout />}>
