@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Compass, Search } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BookGrid, Cover, GenreFilters, Spotlight } from './components/Discovery.jsx'
-import { chapterPath, firstChapterPath, genres, getBook, matchingBooks } from './data/catalog.js'
+import { chapterPath, genres, getBook, matchingBooks } from './data/catalog.js'
+import { RecentReading } from './Shelf.jsx'
+import { BookmarkButton, readingPath } from './components/LibraryActions.jsx'
+import { useLibrary } from './library.jsx'
 import { usePageTitle } from './page-title.js'
 
 export function Home() {
@@ -13,6 +16,7 @@ export function Home() {
   return (
     <div className="container home-page">
       <Spotlight />
+      <RecentReading />
       <section className="discovery-section" aria-labelledby="discovery-title">
         <div className="section-heading">
           <div className="heading-icon"><Compass size={22} strokeWidth={1.8} aria-hidden="true" /></div>
@@ -69,6 +73,8 @@ export function Discover() {
 export function BookDetails() {
   const { bookId } = useParams()
   const book = getBook(bookId)
+  const { history } = useLibrary()
+  const position = history[bookId]
   usePageTitle(book?.title || '作品未找到')
 
   if (!book) {
@@ -93,7 +99,8 @@ export function BookDetails() {
           <p className="book-intro-line">{book.line}</p>
           <p className="book-intro-description">{book.description}</p>
           <div className="book-intro-actions">
-            <Link className="button button-primary" to={firstChapterPath(book)}><BookOpen size={19} aria-hidden="true" />开始阅读<ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="button button-primary" to={readingPath(book, position)}><BookOpen size={19} aria-hidden="true" />{position ? '继续阅读' : '开始阅读'}<ArrowRight size={16} aria-hidden="true" /></Link>
+            <BookmarkButton book={book} />
           </div>
         </div>
       </section>

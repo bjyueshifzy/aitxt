@@ -1,0 +1,147 @@
+import { useRef } from 'react'
+import { ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, List, Type, X } from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
+import { BookmarkButton, StorageNotice } from './components/LibraryActions.jsx'
+import { chapterPath, getBook } from './data/catalog.js'
+import { defaultPreferences, fontSizes, themes, useLibrary } from './library.jsx'
+import { usePageTitle } from './page-title.js'
+import { useReaderPosition } from './reader-position.js'
+import './reader.css'
+
+function ReaderDialog({ dialog, title, children }) {
+  return (
+    <dialog
+      className="reader-dialog"
+      ref={dialog}
+      aria-label={title}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dialog.current.close()
+      }}
+    >
+      <div className="reader-dialog-content">
+        <header className="reader-dialog-header">
+          <h2>{title}</h2>
+          <button className="icon-button" type="button" aria-label="关闭" onClick={() => dialog.current.close()}><X size={19} aria-hidden="true" /></button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+
+function ReaderSettings({ dialog }) {
+  const { preferences, changePreferences } = useLibrary()
+
+  return (
+    <ReaderDialog dialog={dialog} title="阅读设置">
+      <fieldset className="reader-options">
+        <legend>正文字号</legend>
+        <div className="font-options">
+          {fontSizes.map((size) => (
+            <button type="button" key={size} aria-label={`字号 ${size}`} aria-pressed={preferences.fontSize === size} onClick={() => changePreferences({ fontSize: size })}>{size}</button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="reader-options">
+        <legend>阅读背景</legend>
+        <div className="theme-options">
+          {themes.map((theme) => (
+            <button className={`theme-option theme-${theme.id}`} type="button" key={theme.id} aria-pressed={preferences.theme === theme.id} onClick={() => changePreferences({ theme: theme.id })}>
+              <span className="theme-sample" aria-hidden="true">卷</span>{theme.name}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <button className="button button-secondary settings-reset" type="button" onClick={() => changePreferences(defaultPreferences)}>恢复默认设置</button>
+    </ReaderDialog>
+  )
+}
+
+function ReaderChapters({ book, chapter, dialog }) {
+  return (
+    <ReaderDialog dialog={dialog} title="章节目录">
+      <p className="reader-dialog-subtitle">{book.title} · 共 {book.chapters.length} 章</p>
+      <ol className="reader-chapter-list">
+        {book.chapters.map((item) => (
+          <li key={item.number}>
+            <Link to={chapterPath(book, item)} aria-current={item.number === chapter.number ? 'page' : undefined} onClick={() => dialog.current.close()}>
+              <span>第 {item.number} 章</span><strong>{item.title}</strong><ChevronRight size={17} aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </ReaderDialog>
+  )
+}
+
+function ReaderContent({ book, chapter }) {
+  const { preferences } = useLibrary()
+  const directory = useRef(null)
+  const settings = useRef(null)
+  const body = useRef(null)
+  const progress = useReaderPosition(book, chapter, body)
+  const previous = book.chapters[chapter.number - 2]
+  const next = book.chapters[chapter.number]
+  usePageTitle(`${chapter.title} · ${book.title}`)
+
+  return (
+    <div className={`reader theme-${preferences.theme}`} style={{ '--reader-font-size': `${preferences.fontSize}px` }}>
+      <a className="skip-link" href="#chapter-content">跳到章节正文</a>
+      <header className="reader-toolbar">
+        <div className="reader-toolbar-inner">
+          <Link className="reader-back" to={`/book/${book.id}`}>
+            <ArrowLeft size={19} aria-hidden="true" /><span>{book.title}</span>
+          </Link>
+          <div className="reader-tools" role="group" aria-label="阅读工具">
+            <button className="reader-tool-button" type="button" onClick={() => directory.current.showModal()}><List size={21} aria-hidden="true" /><span>目录</span></button>
+            <button className="reader-tool-button" type="button" aria-label="阅读设置" onClick={() => settings.current.showModal()}><Type size={20} aria-hidden="true" /><span>设置</span></button>
+            <BookmarkButton book={book} compact />
+          </div>
+        </div>
+        <progress value={progress} max="100" aria-label="本章阅读进度" />
+      </header>
+      <main id="chapter-content" className="reader-main" tabIndex={-1}>
+        <StorageNotice />
+        <article aria-labelledby="reader-title">
+          <header className="reader-heading">
+            <p className="reader-kicker">第 {chapter.number} 章 <span aria-hidden="true">/</span> 共 {book.chapters.length} 章</p>
+            <h1 id="reader-title">{chapter.title}</h1>
+            <p className="reader-credit">{book.author} 著</p>
+          </header>
+          <div ref={body} className="reader-text">
+            {chapter.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+          </div>
+        </article>
+        <footer className="reader-end">
+          <div className="reader-end-label"><BookOpen size={15} aria-hidden="true" />{next ? '本章完' : '全书完'}</div>
+          <nav className="reader-nav" aria-label="章节导航">
+            {previous ? <Link className="button button-secondary" to={chapterPath(book, previous)}><ChevronLeft size={17} aria-hidden="true" />上一章</Link> : <button className="button button-secondary" type="button" disabled><ChevronLeft size={17} aria-hidden="true" />上一章</button>}
+            <button className="button button-secondary reader-list-button" type="button" onClick={() => directory.current.showModal()}><List size={17} aria-hidden="true" />目录</button>
+            {next ? <Link className="button button-primary" to={chapterPath(book, next)}>下一章<ChevronRight size={17} aria-hidden="true" /></Link> : <Link className="button button-primary" to={`/book/${book.id}`}>返回作品<ArrowRight size={17} aria-hidden="true" /></Link>}
+          </nav>
+        </footer>
+      </main>
+      <ReaderChapters book={book} chapter={chapter} dialog={directory} />
+      <ReaderSettings dialog={settings} />
+    </div>
+  )
+}
+
+function ReaderMissing({ book }) {
+  usePageTitle('章节未找到')
+  return (
+    <main className="container missing-page">
+      <div className="empty-icon"><BookOpen size={27} aria-hidden="true" /></div>
+      <h1>这个章节找不到了</h1>
+      <Link className="button button-primary" to={book ? `/book/${book.id}` : '/discover'}>{book ? '返回作品目录' : '返回书库'}<ArrowRight size={17} aria-hidden="true" /></Link>
+    </main>
+  )
+}
+
+export function Reader() {
+  const { bookId, chapterNumber } = useParams()
+  const book = getBook(bookId)
+  const chapter = /^\d+$/.test(chapterNumber || '') && book?.chapters[Number(chapterNumber) - 1]
+  if (!chapter) return <ReaderMissing book={book} />
+  return <ReaderContent key={`${book.id}/${chapter.number}`} book={book} chapter={chapter} />
+}

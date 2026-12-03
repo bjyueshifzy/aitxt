@@ -52,6 +52,7 @@ export function Header() {
           <NavLink to="/discover">书库</NavLink>
         </nav>
         <SearchForm />
+        <NavLink className="header-shelf" to="/shelf"><Bookmark size={18} aria-hidden="true" /><span>我的书架</span></NavLink>
       </div>
     </header>
   )
