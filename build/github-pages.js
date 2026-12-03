@@ -1,0 +1,22 @@
+import { copyFile, mkdir, writeFile } from 'node:fs/promises'
+import { books } from '../src/data/catalog.js'
+
+const output = new URL('../dist/', import.meta.url)
+const shell = new URL('index.html', output)
+const routes = ['discover', 'shelf']
+
+for (const book of books) {
+  routes.push(`book/${book.id}`)
+  for (const chapter of book.chapters) {
+    routes.push(`read/${book.id}/${chapter.number}`)
+  }
+}
+
+for (const route of routes) {
+  const directory = new URL(`${route}/`, output)
+  await mkdir(directory, { recursive: true })
+  await copyFile(shell, new URL('index.html', directory))
+}
+
+await copyFile(shell, new URL('404.html', output))
+await writeFile(new URL('.nojekyll', output), '')
