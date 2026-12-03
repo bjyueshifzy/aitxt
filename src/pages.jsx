@@ -4,7 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BookGrid, Cover, GenreFilters, Spotlight } from './components/Discovery.jsx'
 import { chapterPath, genres, getBook, matchingBooks } from './data/catalog.js'
 import { RecentReading } from './Shelf.jsx'
-import { BookmarkButton, readingPath } from './components/LibraryActions.jsx'
+import { BookmarkButton, ChapterProgress, readingPath } from './components/LibraryActions.jsx'
 import { useLibrary } from './library.jsx'
 import { usePageTitle } from './page-title.js'
 
@@ -72,7 +72,7 @@ export function Discover() {
 export function BookDetails() {
   const { bookId } = useParams()
   const book = getBook(bookId)
-  const { history } = useLibrary()
+  const { history, positions } = useLibrary()
   const position = history[bookId]
   usePageTitle(book?.title || '作品未找到')
 
@@ -112,7 +112,12 @@ export function BookDetails() {
         <ol className="chapter-list">
           {book.chapters.map((chapter) => (
             <li key={chapter.number}>
-              <Link to={chapterPath(book, chapter)}><span className="chapter-number">第 {chapter.number} 章</span><span>{chapter.title}</span><ChevronRight size={18} aria-hidden="true" /></Link>
+              <Link to={chapterPath(book, chapter)}>
+                <span className="chapter-number">第 {chapter.number} 章</span>
+                <span className="chapter-title">{chapter.title}</span>
+                <ChapterProgress position={positions[book.id]?.[chapter.number]} />
+                <ChevronRight size={18} aria-hidden="true" />
+              </Link>
             </li>
           ))}
         </ol>

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { clamp, useLibrary } from './library.jsx'
+import { useLibrary } from './library.jsx'
+import { clamp } from './library-storage.js'
 
 const startingPosition = { paragraph: 0, offset: 0, percent: 0 }
 
@@ -59,9 +60,8 @@ function restorePosition(body, position) {
 }
 
 export function useReaderPosition(book, chapter, body, layout) {
-  const { history, savePosition } = useLibrary()
-  const previous = history[book.id]
-  const initial = useRef(previous?.chapter === chapter.number ? previous : startingPosition)
+  const { positions, savePosition } = useLibrary()
+  const initial = useRef(positions[book.id]?.[chapter.number] ?? startingPosition)
   const latest = useRef(initial.current)
   const pending = useRef(null)
   const previousLayout = useRef(layout)
@@ -85,7 +85,7 @@ export function useReaderPosition(book, chapter, body, layout) {
     }
 
     function onScroll() {
-      pending.current = measurePosition(readingBody)
+      pending.current = { ...measurePosition(readingBody), updatedAt: Date.now() }
       latest.current = pending.current
       setProgress(Math.round(pending.current.percent))
       if (!timer) timer = window.setTimeout(flush, 320)

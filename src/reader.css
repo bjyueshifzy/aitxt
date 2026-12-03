@@ -109,7 +109,7 @@ html:has(.reader-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .reader-chapter-list a { display: flex; align-items: center; min-height: 46px; padding: 0 10px; gap: 9px; border: 1px solid var(--reader-line); border-radius: 8px; color: var(--reader-ink); font-size: 14px; }
 .reader-chapter-list a:hover, .reader-chapter-list a[aria-current] { border-color: var(--reader-accent); background: var(--reader-soft); }
 .reader-chapter-list a span { font-size: 12px; color: var(--reader-muted); white-space: nowrap; }
-.reader-chapter-list a svg { margin-left: auto; flex: none; color: var(--reader-accent); }
+.reader-chapter-list a svg { flex: none; color: var(--reader-accent); }
 
 .reader-options { min-inline-size: 0; margin: 16px 0; padding: 0; border: 0; }
 .reader-options legend { margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 700; }

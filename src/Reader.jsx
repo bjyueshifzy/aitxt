@@ -1,9 +1,10 @@
 import { useRef } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUp, BookOpen, ChevronLeft, ChevronRight, List, Type, X } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { BookmarkButton, StorageNotice } from './components/LibraryActions.jsx'
+import { BookmarkButton, ChapterProgress, StorageNotice } from './components/LibraryActions.jsx'
 import { chapterPath, getBook } from './data/catalog.js'
-import { defaultPreferences, fontSizes, lineSpacings, themes, useLibrary } from './library.jsx'
+import { useLibrary } from './library.jsx'
+import { defaultPreferences, fontSizes, lineSpacings, themes } from './library-storage.js'
 import { usePageTitle } from './page-title.js'
 import { useReaderPosition } from './reader-position.js'
 import './reader.css'
@@ -69,6 +70,7 @@ function ReaderSettings({ dialog, onRestart }) {
 }
 
 function ReaderChapters({ book, chapter, dialog }) {
+  const { positions } = useLibrary()
   return (
     <ReaderDialog dialog={dialog} title="章节目录">
       <p className="reader-dialog-subtitle">{book.title} · 共 {book.chapters.length} 章</p>
@@ -76,7 +78,10 @@ function ReaderChapters({ book, chapter, dialog }) {
         {book.chapters.map((item) => (
           <li key={item.number}>
             <Link to={chapterPath(book, item)} aria-current={item.number === chapter.number ? 'page' : undefined} onClick={() => dialog.current.close()}>
-              <span>第 {item.number} 章</span><strong>{item.title}</strong><ChevronRight size={17} aria-hidden="true" />
+              <span>第 {item.number} 章</span>
+              <strong className="chapter-title">{item.title}</strong>
+              <ChapterProgress position={positions[book.id]?.[item.number]} />
+              <ChevronRight size={17} aria-hidden="true" />
             </Link>
           </li>
         ))}
