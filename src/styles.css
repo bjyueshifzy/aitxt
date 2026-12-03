@@ -497,7 +497,8 @@ h1, h2, h3, p { margin: 0; }
 .backup-dialog h2 { margin-bottom: 8px; font-size: 20px; }
 .backup-preview { margin-top: 12px; padding: 10px 12px; border-radius: 7px; background: var(--soft); overflow-wrap: anywhere; }
 .backup-preview .backup-file { color: var(--ink); font-weight: 700; }
-.backup-settings { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; padding-top: 8px; border-top: 1px solid #c9d7ca; color: var(--ink); font-size: 13px; line-height: 1.6; cursor: pointer; }
+.backup-options { margin-top: 8px; padding-top: 4px; border-top: 1px solid #c9d7ca; }
+.backup-settings { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; color: var(--ink); font-size: 13px; line-height: 1.6; cursor: pointer; }
 .backup-settings input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--green); }
 .backup-settings small { display: block; color: var(--muted); font-size: inherit; }
 .backup-dialog .backup-problem { margin-top: 10px; color: #852b25; }

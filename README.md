@@ -46,4 +46,5 @@ npm test
 - [章末续读验收](docs/acceptance-04.md)
 - [书架筛选验收](docs/acceptance-05.md)
 - [备份恢复选项验收](docs/acceptance-06.md)
+- [按类别恢复备份验收](docs/acceptance-07.md)
 - [首轮计划](docs/iteration-01.md) · [首轮验收与交付记录](docs/acceptance-01.md)

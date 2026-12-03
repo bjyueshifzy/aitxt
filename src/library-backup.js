@@ -79,22 +79,30 @@ export async function readBackup(file) {
   return { bookmarks, positions, preferences, skipped }
 }
 
-export function planRestore(current, backup, { restorePreferences = true } = {}) {
+export function planRestore(current, backup, {
+  restoreBookmarks = true,
+  restorePositions = true,
+  restorePreferences = true,
+} = {}) {
   const changes = {}
   const counts = { bookmarks: 0, positions: 0, preferences: 0 }
 
-  for (const [id, savedAt] of Object.entries(backup.bookmarks)) {
-    if (Object.hasOwn(current.bookmarks, id)) continue
-    changes[bookmarkRecord(id)] = savedAt
-    counts.bookmarks += 1
+  if (restoreBookmarks) {
+    for (const [id, savedAt] of Object.entries(backup.bookmarks)) {
+      if (Object.hasOwn(current.bookmarks, id)) continue
+      changes[bookmarkRecord(id)] = savedAt
+      counts.bookmarks += 1
+    }
   }
 
-  for (const [id, chapters] of Object.entries(backup.positions)) {
-    for (const position of Object.values(chapters)) {
-      const present = current.positions[id]?.[position.chapter]
-      if (present && present.updatedAt >= position.updatedAt) continue
-      changes[positionRecord(id, position.chapter)] = position
-      counts.positions += 1
+  if (restorePositions) {
+    for (const [id, chapters] of Object.entries(backup.positions)) {
+      for (const position of Object.values(chapters)) {
+        const present = current.positions[id]?.[position.chapter]
+        if (present && present.updatedAt >= position.updatedAt) continue
+        changes[positionRecord(id, position.chapter)] = position
+        counts.positions += 1
+      }
     }
   }
 
