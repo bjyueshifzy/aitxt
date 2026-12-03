@@ -21,7 +21,9 @@ export function ShelfBackup() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
-  const preview = choice && restoreSummary(planRestore(library, choice.backup).counts)
+  const [restorePreferences, setRestorePreferences] = useState(true)
+  const options = { restorePreferences }
+  const preview = choice && restoreSummary(planRestore(library, choice.backup, options).counts)
 
   async function chooseBackup(event) {
     const file = event.currentTarget.files[0]
@@ -30,6 +32,7 @@ export function ShelfBackup() {
 
     setMessage('')
     setProblem('')
+    setRestorePreferences(true)
     setLoading(true)
     try {
       const backup = await readBackup(file)
@@ -43,7 +46,7 @@ export function ShelfBackup() {
   }
 
   function confirmRestore() {
-    const counts = library.restoreBackup(choice.backup)
+    const counts = library.restoreBackup(choice.backup, options)
     if (!counts) {
       setProblem('浏览器无法写入备份。当前书架数据已保留。')
       return
@@ -78,12 +81,18 @@ export function ShelfBackup() {
         restoreButton.current?.focus()
       }}>
         <h2 id="restore-title">恢复书架备份</h2>
-        <p id="restore-description">补回缺失的收藏，采用较新的章节进度，并恢复备份里的阅读设置。</p>
+        <p id="restore-description">补回缺失的收藏，采用较新的章节进度。</p>
         {choice && (
           <div className="backup-preview">
             <p className="backup-file">{choice.name}</p>
             <p>{preview ? `将恢复${preview}。` : '这个备份无需合入新记录。'}</p>
-            <p>{choice.backup.preferences.fontSize}px · {lineSpacings.find(({ id }) => id === choice.backup.preferences.lineSpacing).name}行距 · {themes.find(({ id }) => id === choice.backup.preferences.theme).name}</p>
+            <label className="backup-settings">
+              <input type="checkbox" checked={restorePreferences} onChange={(event) => setRestorePreferences(event.target.checked)} />
+              <span>
+                使用备份中的阅读设置
+                <small>{choice.backup.preferences.fontSize}px · {lineSpacings.find(({ id }) => id === choice.backup.preferences.lineSpacing).name}行距 · {themes.find(({ id }) => id === choice.backup.preferences.theme).name}</small>
+              </span>
+            </label>
             {choice.backup.skipped > 0 && <p>已跳过 {choice.backup.skipped} 条当前书库中没有对应作品或章节的记录。</p>}
           </div>
         )}

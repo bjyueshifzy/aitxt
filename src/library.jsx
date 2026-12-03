@@ -69,12 +69,12 @@ export function LibraryProvider({ children }) {
     writeRecords(Object.fromEntries(Object.entries(preferences).map(([name, value]) => [preferenceRecord(name), value])))
   }
 
-  function restoreBackup(backup) {
+  function restoreBackup(backup, options) {
     if (!current.current.storageAvailable) return null
     const stored = readLibrary()
     if (!stored.storageAvailable) return null
 
-    const { changes, counts } = planRestore(libraryData(stored), backup)
+    const { changes, counts } = planRestore(libraryData(stored), backup, options)
     if (Object.keys(changes).length === 0) return counts
 
     try {

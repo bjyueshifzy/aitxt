@@ -79,7 +79,7 @@ export async function readBackup(file) {
   return { bookmarks, positions, preferences, skipped }
 }
 
-export function planRestore(current, backup) {
+export function planRestore(current, backup, { restorePreferences = true } = {}) {
   const changes = {}
   const counts = { bookmarks: 0, positions: 0, preferences: 0 }
 
@@ -98,10 +98,12 @@ export function planRestore(current, backup) {
     }
   }
 
-  for (const [name, value] of Object.entries(backup.preferences)) {
-    if (current.preferences[name] === value) continue
-    changes[preferenceRecord(name)] = value
-    counts.preferences += 1
+  if (restorePreferences) {
+    for (const [name, value] of Object.entries(backup.preferences)) {
+      if (current.preferences[name] === value) continue
+      changes[preferenceRecord(name)] = value
+      counts.preferences += 1
+    }
   }
 
   return { changes, counts }
