@@ -210,6 +210,31 @@ test('R4, R8 · keep the reading place through reflow and restart a chapter', as
   await expect.poll(async () => (await readingPosition()).percent).toBe(0)
 })
 
+test('R4, R9 · keep the same reading anchor when the viewport changes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 720 })
+  await page.goto(`${reader}/1`)
+  await expect(page.locator('.reader-text p').first()).toBeVisible()
+  await page.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * 0.48))
+
+  const storedPosition = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).value, positionKey)
+  await expect.poll(async () => (await storedPosition()).percent).toBeGreaterThan(40)
+  const before = await storedPosition()
+  const distanceFromAnchor = () => page.locator('.reader-text').evaluate((body, { paragraph, offset }) => {
+    const bounds = body.children[paragraph].getBoundingClientRect()
+    const next = body.children[paragraph + 1]?.getBoundingClientRect()
+    const paragraphHeight = next ? next.top - bounds.top : bounds.height
+    return Math.abs(bounds.top + paragraphHeight * offset - Math.min(210, innerHeight * 0.34))
+  }, before)
+
+  await page.setViewportSize({ width: 1024, height: 650 })
+  await expect.poll(distanceFromAnchor).toBeLessThan(4)
+  await page.setViewportSize({ width: 390, height: 720 })
+  await expect.poll(distanceFromAnchor).toBeLessThan(4)
+  await page.getByRole('link', { name: '雾海来信', exact: true }).click()
+  await expect(page).toHaveURL(novel)
+  expect(await storedPosition()).toEqual(before)
+})
+
 test('R5 · update open tabs without dropping other bookmarks', async ({ page, context }) => {
   const other = await context.newPage()
   await page.goto(novel)
