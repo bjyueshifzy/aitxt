@@ -214,3 +214,23 @@ test('R5 · update open tabs without dropping other bookmarks', async ({ page, c
   await expect(page.locator('.shelf-row')).toHaveCount(1)
   await expect(page.getByRole('link', { name: '雾海来信', exact: true })).toBeVisible()
 })
+
+test('R1, R3 · every catalog entry links to readable chapters and a loaded cover', async ({ page }) => {
+  await page.goto('/discover')
+  const hrefs = await page.locator('.book-card-link').evaluateAll((links) => links.map((link) => link.pathname))
+  expect(hrefs).toHaveLength(6)
+
+  for (const href of hrefs) {
+    await page.goto(href)
+    await expect.poll(() => page.locator('.book-overview img').evaluate((cover) => cover.complete && cover.naturalWidth > 0)).toBeTruthy()
+    const chapters = await page.locator('.chapter-list a').evaluateAll((links) => links.map((link) => link.pathname))
+    expect(chapters.length, href).toBeGreaterThanOrEqual(2)
+
+    for (const chapter of chapters) {
+      await page.goto(chapter)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.locator('.reader-text p').first()).toBeVisible()
+      expect(await page.locator('.reader-text p').count(), chapter).toBeGreaterThanOrEqual(5)
+    }
+  }
+})

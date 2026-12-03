@@ -47,9 +47,23 @@ export function GenreFilters({ current, onChange }) {
 }
 
 export function Cover({ book, compact = false, eager = false }) {
+  const path = `/art/${book.cover}`
+  const sizes = compact ? '64px' : eager
+    ? '(max-width: 680px) 123px, 191px'
+    : '(max-width: 680px) calc(33.33vw - 17px), (max-width: 960px) calc(25vw - 27.5px), 186px'
+
   return (
     <div className={compact ? 'cover cover-compact' : 'cover'} style={{ backgroundColor: book.theme }} aria-hidden="true">
-      <img src={`/art/${book.cover}.webp`} alt="" width="412" height="621" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      <img
+        src={`${path}.webp`}
+        srcSet={`${path}-small.webp 236w, ${path}.webp 412w`}
+        sizes={sizes}
+        alt=""
+        width="412"
+        height="621"
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+      />
       {!compact && (
         <div className="cover-type">
           <span className="cover-title">{book.title}</span>
@@ -79,14 +93,14 @@ export function BookGrid({ items }) {
 }
 
 const spotlight = [
-  { book: books[0], artwork: '/art/mist-hero.webp' },
+  { book: books[0], artwork: '/art/mist-hero.webp', mobileArtwork: '/art/mist-hero-mobile.webp' },
   { book: books[1], artwork: '/art/river.webp' },
   { book: books[2], artwork: '/art/orbit.webp' },
 ]
 
 export function Spotlight() {
   const [slide, setSlide] = useState(0)
-  const { book, artwork } = spotlight[slide]
+  const { book, artwork, mobileArtwork } = spotlight[slide]
   const { history } = useLibrary()
   const position = history[book.id]
 
@@ -97,7 +111,10 @@ export function Spotlight() {
   return (
     <section className={`spotlight spotlight-${book.cover}`} aria-label="精选推荐" aria-roledescription="轮播">
       <div className="spotlight-art" aria-hidden="true">
-        <img src={artwork} alt="" fetchPriority={slide === 0 ? 'high' : 'auto'} />
+        <picture>
+          {mobileArtwork && <source media="(max-width: 680px)" srcSet={mobileArtwork} />}
+          <img src={artwork} alt="" fetchPriority={slide === 0 ? 'high' : 'auto'} />
+        </picture>
       </div>
       <div className="spotlight-content">
         <div className="spotlight-overline"><Sparkles size={15} aria-hidden="true" />卷间精选</div>

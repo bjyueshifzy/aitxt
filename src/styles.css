@@ -159,6 +159,7 @@ h1, h2, h3, p { margin: 0; }
 .spotlight-orbit { --shade: #172644; }
 .spotlight-art { position: absolute; z-index: -1; inset: 0; }
 .spotlight-art::after { position: absolute; inset: 0; content: ""; background: linear-gradient(90deg, #101d22a6, #101d2250 41%, transparent 67%); }
+.spotlight-art picture { display: block; height: 100%; }
 .spotlight-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
 .spotlight:not(.spotlight-mist) .spotlight-art img { margin-left: auto; width: 65%; object-position: center 46%; }
 .spotlight:not(.spotlight-mist) .spotlight-art::after {
@@ -394,7 +395,7 @@ h1, h2, h3, p { margin: 0; }
   .spotlight h1 { font-size: clamp(37px, 8.8vw, 53px); }
   .spotlight-description { max-width: 31ch; font-size: 13px; }
   .spotlight-art img { object-position: 62% center; }
-  .spotlight-art::after { background: linear-gradient(90deg, #14292de8, #17282c85 67%, #17282c55); }
+  .spotlight-art::after { background: linear-gradient(90deg, #14292df2, #14292dc4 66%, #17282c35); }
   .spotlight:not(.spotlight-mist) .spotlight-art img { width: 100%; }
   .spotlight:not(.spotlight-mist) .spotlight-art::after { background: linear-gradient(90deg, var(--shade), transparent 115%), linear-gradient(0deg, #10182075, transparent 35%); }
   .spotlight-controls { left: 12px; bottom: 13px; right: 13px; }
