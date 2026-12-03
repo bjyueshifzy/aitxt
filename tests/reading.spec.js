@@ -250,6 +250,46 @@ test('R5 · update open tabs without dropping other bookmarks', async ({ page, c
   await expect(page.getByRole('link', { name: '雾海来信', exact: true })).toBeVisible()
 })
 
+test('R15 · filter shelf views locally and clear the query with the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto(novel)
+  await page.getByRole('button', { name: '收藏《雾海来信》' }).click()
+  await page.goto('/book/south-of-the-river')
+  await page.getByRole('button', { name: '收藏《江南慢》' }).click()
+  await page.goto(`${reader}/1`)
+  await page.getByRole('heading', { name: '海雾起时' }).waitFor()
+  await page.goto('/read/the-last-orbit/1')
+  await page.locator('.reader-text p').first().waitFor()
+
+  await page.goto('/shelf')
+  const filter = page.getByRole('search', { name: '书架筛选' })
+  const input = filter.getByRole('searchbox', { name: '搜索书架' })
+  const rows = page.locator('.shelf-row')
+  await expect(rows).toHaveCount(2)
+
+  await input.fill('白汀')
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('雾海来信')
+  await expect(filter.getByRole('status')).toHaveText('找到 1 部作品')
+  await input.fill('最后一条')
+  await expect(page.getByRole('heading', { name: '没有找到匹配作品' })).toBeVisible()
+  await expect(page).toHaveURL('/shelf')
+
+  await page.getByRole('link', { name: /最近阅读/ }).click()
+  await expect(input).toHaveValue('最后一条')
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText('最后一条轨道')
+  await expect(page).toHaveURL('/shelf?view=history')
+
+  const clear = filter.getByRole('button', { name: '清除书架筛选' })
+  await clear.focus()
+  await page.keyboard.press('Enter')
+  await expect(input).toHaveValue('')
+  await expect(input).toBeFocused()
+  await expect(rows).toHaveCount(2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
 test('R1, R3 · every catalog entry links to readable chapters and a loaded cover', async ({ page }) => {
   await page.goto('/discover')
   const hrefs = await page.locator('.book-card-link').evaluateAll((links) => links.map((link) => link.pathname))
