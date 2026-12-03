@@ -65,12 +65,12 @@ export function useReaderPosition(book, chapter, body, layout) {
   const latest = useRef(initial.current)
   const pending = useRef(null)
   const previousLayout = useRef(layout)
-  const [progress, setProgress] = useState(Math.round(initial.current.percent))
+  const [progress, setProgress] = useState(Math.floor(initial.current.percent))
 
   useLayoutEffect(() => {
     const readingBody = body.current
     restorePosition(readingBody, initial.current)
-    setProgress(Math.round(measurePosition(readingBody).percent))
+    setProgress(Math.floor(measurePosition(readingBody).percent))
     const { paragraph, offset, percent } = initial.current
     savePosition(book.id, chapter.number, { paragraph, offset, percent })
 
@@ -87,7 +87,7 @@ export function useReaderPosition(book, chapter, body, layout) {
     function onScroll() {
       pending.current = { ...measurePosition(readingBody), updatedAt: Date.now() }
       latest.current = pending.current
-      setProgress(Math.round(pending.current.percent))
+      setProgress(Math.floor(pending.current.percent))
       if (!timer) timer = window.setTimeout(flush, 320)
     }
 
@@ -111,7 +111,7 @@ export function useReaderPosition(book, chapter, body, layout) {
     if (previousLayout.current === layout) return
     previousLayout.current = layout
     restorePosition(body.current, latest.current)
-    setProgress(Math.round(measurePosition(body.current).percent))
+    setProgress(Math.floor(measurePosition(body.current).percent))
   }, [body, layout])
 
   function restart() {
