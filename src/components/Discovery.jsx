@@ -46,8 +46,10 @@ export function GenreFilters({ current, onChange }) {
   )
 }
 
+const artDirectory = `${import.meta.env.BASE_URL}art/`
+
 export function Cover({ book, compact = false, eager = false }) {
-  const path = `/art/${book.cover}`
+  const path = `${artDirectory}${book.cover}`
   const sizes = compact ? '64px' : eager
     ? '(max-width: 680px) 123px, 191px'
     : '(max-width: 680px) calc(33.33vw - 17px), (max-width: 960px) calc(25vw - 27.5px), 186px'
@@ -93,9 +95,9 @@ export function BookGrid({ items }) {
 }
 
 const spotlight = [
-  { book: books[0], artwork: '/art/mist-hero.webp', mobileArtwork: '/art/mist-hero-mobile.webp' },
-  { book: books[1], artwork: '/art/river.webp' },
-  { book: books[2], artwork: '/art/orbit.webp' },
+  { book: books[0], artwork: `${artDirectory}mist-hero.webp`, mobileArtwork: `${artDirectory}mist-hero-mobile.webp` },
+  { book: books[1], artwork: `${artDirectory}river.webp` },
+  { book: books[2], artwork: `${artDirectory}orbit.webp` },
 ]
 
 export function Spotlight() {

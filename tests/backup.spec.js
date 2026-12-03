@@ -7,6 +7,7 @@ const river = 'south-of-the-river'
 const orbit = 'the-last-orbit'
 const chapter = (id, number) => `/read/${id}/${number}`
 const backupDialog = (page) => page.getByRole('dialog', { name: '恢复书架备份' })
+const backupStatus = (page) => page.getByRole('region', { name: '书架备份' }).getByRole('status')
 
 function backupFile(data = {}) {
   return {
@@ -62,7 +63,7 @@ test('R10 · export a real backup and restore reading data in a fresh browser co
     const dialog = backupDialog(destination)
     await expect(dialog.getByText('将恢复1 部收藏、1 章进度、阅读设置。')).toBeVisible()
     await dialog.getByRole('button', { name: '确认恢复' }).click()
-    await expect(destination.getByRole('status')).toHaveText('已恢复1 部收藏、1 章进度、阅读设置。')
+    await expect(backupStatus(destination)).toHaveText('已恢复1 部收藏、1 章进度、阅读设置。')
     await destination.reload()
     const resume = destination.getByRole('link', { name: '继续阅读' })
     await expect(resume).toHaveAttribute('href', chapter(mist, 2))
@@ -132,12 +133,12 @@ test('R10 · invalid files and a rejected storage write leave the library intact
 
   const input = page.locator('input[type="file"]')
   await input.setInputFiles({ name: '损坏.json', mimeType: 'application/json', buffer: Buffer.from('{') })
-  await expect(page.getByRole('status')).toContainText('备份内容不完整或已损坏')
+  await expect(backupStatus(page)).toContainText('备份内容不完整或已损坏')
   await expect(backupDialog(page)).toBeHidden()
   await input.setInputFiles(backupFile({ version: 200 }))
-  await expect(page.getByRole('status')).toContainText('此备份格式版本暂不受支持')
+  await expect(backupStatus(page)).toContainText('此备份格式版本暂不受支持')
   await input.setInputFiles({ name: '超大.json', mimeType: 'application/json', buffer: Buffer.alloc(256 * 1024 + 1) })
-  await expect(page.getByRole('status')).toContainText('备份文件超过 256 KiB')
+  await expect(backupStatus(page)).toContainText('备份文件超过 256 KiB')
 
   const file = backupFile({ bookmarks: { [river]: 100, [orbit]: 150 } })
   await input.setInputFiles(file)

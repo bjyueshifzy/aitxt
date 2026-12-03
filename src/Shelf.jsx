@@ -3,6 +3,7 @@ import { ArrowRight, Bookmark, BookOpen, Clock, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Cover } from './components/Discovery.jsx'
 import { readingPath } from './components/LibraryActions.jsx'
+import { OfflineReading } from './components/OfflineReading.jsx'
 import { ShelfBackup } from './components/ShelfBackup.jsx'
 import { getBook } from './data/catalog.js'
 import { entriesByRecent, useLibrary } from './library.jsx'
@@ -103,6 +104,7 @@ export function Shelf() {
         </div>
       )}
       <ShelfBackup />
+      <OfflineReading />
     </div>
   )
 }
