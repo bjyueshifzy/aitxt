@@ -3,6 +3,7 @@ import { ArrowRight, Bookmark, BookOpen, Clock, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Cover } from './components/Discovery.jsx'
 import { readingPath } from './components/LibraryActions.jsx'
+import { ShelfBackup } from './components/ShelfBackup.jsx'
 import { getBook } from './data/catalog.js'
 import { entriesByRecent, useLibrary } from './library.jsx'
 import { usePageTitle } from './page-title.js'
@@ -101,6 +102,7 @@ export function Shelf() {
           <Link className="button button-primary" to="/discover">去书库看看<ArrowRight size={17} aria-hidden="true" /></Link>
         </div>
       )}
+      <ShelfBackup />
     </div>
   )
 }
