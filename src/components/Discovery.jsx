@@ -1,0 +1,123 @@
+import { useState } from 'react'
+import {
+  ArrowDownRight,
+  ArrowRight,
+  BookOpen,
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Layers3,
+  Mountain,
+  ScrollText,
+  Search,
+  Sparkles,
+  Telescope,
+} from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { books, firstChapterPath, genres } from '../data/catalog.js'
+
+const genreIcons = {
+  奇幻: Mountain,
+  言情: Heart,
+  科幻: Telescope,
+  悬疑: Search,
+  都市: Building2,
+  历史: ScrollText,
+}
+
+export function GenreFilters({ current, onChange }) {
+  return (
+    <div className="genre-list" role="group" aria-label="按题材筛选">
+      <button className="genre-pill" type="button" aria-pressed={!current} onClick={() => onChange('')}>
+        <Layers3 size={17} aria-hidden="true" />全部小说
+      </button>
+      {genres.map((genre) => {
+        const Icon = genreIcons[genre]
+        return (
+          <button key={genre} className="genre-pill" type="button" aria-pressed={current === genre} onClick={() => onChange(genre)}>
+            <Icon size={17} aria-hidden="true" />{genre}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function Cover({ book, compact = false, eager = false }) {
+  return (
+    <div className={compact ? 'cover cover-compact' : 'cover'} style={{ backgroundColor: book.theme }} aria-hidden="true">
+      <img src={`/art/${book.cover}.webp`} alt="" width="412" height="621" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      {!compact && (
+        <div className="cover-type">
+          <span className="cover-title">{book.title}</span>
+          <span className="cover-author">{book.author} 著</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function BookCard({ book }) {
+  return (
+    <article className="book-card">
+      <Link className="book-card-link" to={`/book/${book.id}`}>
+        <Cover book={book} />
+        <h3>{book.title}</h3>
+        <div className="book-card-meta">
+          <span>{book.author}</span><span className="genre-tag">{book.genre}</span>
+        </div>
+      </Link>
+    </article>
+  )
+}
+
+export function BookGrid({ items }) {
+  return <div className="book-grid">{items.map((book) => <BookCard key={book.id} book={book} />)}</div>
+}
+
+const spotlight = [
+  { book: books[0], artwork: '/art/mist-hero.webp' },
+  { book: books[1], artwork: '/art/river.webp' },
+  { book: books[2], artwork: '/art/orbit.webp' },
+]
+
+export function Spotlight() {
+  const [slide, setSlide] = useState(0)
+  const { book, artwork } = spotlight[slide]
+
+  function move(direction) {
+    setSlide((index) => (index + direction + spotlight.length) % spotlight.length)
+  }
+
+  return (
+    <section className={`spotlight spotlight-${book.cover}`} aria-label="精选推荐" aria-roledescription="轮播">
+      <div className="spotlight-art" aria-hidden="true">
+        <img src={artwork} alt="" fetchPriority={slide === 0 ? 'high' : 'auto'} />
+      </div>
+      <div className="spotlight-content">
+        <div className="spotlight-overline"><Sparkles size={15} aria-hidden="true" />卷间精选</div>
+        <div aria-live="polite">
+          <h1>{book.title}</h1>
+          <p className="spotlight-metadata">{book.author}<span aria-hidden="true">·</span>{book.setting}<span aria-hidden="true">·</span>{book.status}</p>
+          <p className="spotlight-description">{book.description}</p>
+        </div>
+        <div className="spotlight-links">
+          <Link className="button spotlight-primary" to={firstChapterPath(book)}><BookOpen size={19} aria-hidden="true" />开始阅读<ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link className="spotlight-details" to={`/book/${book.id}`}>作品详情<ArrowDownRight size={16} aria-hidden="true" /></Link>
+        </div>
+      </div>
+      <div className="spotlight-controls">
+        <div className="spotlight-dots" role="group" aria-label="选择推荐小说">
+          {spotlight.map(({ book: item }, index) => (
+            <button key={item.id} className="spotlight-dot" type="button" aria-label={item.title} aria-pressed={index === slide} onClick={() => setSlide(index)} />
+          ))}
+        </div>
+        <div className="spotlight-arrows" role="group" aria-label="切换精选推荐">
+          <button type="button" aria-label="上一部推荐" onClick={() => move(-1)}><ChevronLeft size={19} aria-hidden="true" /></button>
+          <button type="button" aria-label="下一部推荐" onClick={() => move(1)}><ChevronRight size={19} aria-hidden="true" /></button>
+        </div>
+      </div>
+    </section>
+  )
+}
