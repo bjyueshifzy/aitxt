@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { getBook } from './data/catalog.js'
+import { books, getBook } from './data/catalog.js'
 
-const storageKey = 'juanjian.library.v1'
+const legacyKey = 'juanjian.library.v1'
+const recordPrefix = 'juanjian.library.v2.'
 export const fontSizes = [16, 18, 20, 22, 24, 26]
 export const themes = [
   { id: 'paper', name: '素白' },
@@ -56,17 +57,40 @@ function sanitizeLibrary(value) {
   }
 }
 
-function parseLibrary(raw) {
+function parseStoredValue(raw) {
   try {
-    return sanitizeLibrary(JSON.parse(raw))
+    return JSON.parse(raw)
   } catch {
-    return sanitizeLibrary(null)
+    return null
   }
+}
+
+function recordKey(section, key) {
+  return `${recordPrefix}${section}.${key}`
 }
 
 function readLibrary() {
   try {
-    return { data: parseLibrary(localStorage.getItem(storageKey)), storageAvailable: true }
+    const storage = localStorage
+    const legacy = sanitizeLibrary(parseStoredValue(storage.getItem(legacyKey)))
+
+    function readRecords(section, keys) {
+      return Object.fromEntries(keys.map((key) => {
+        const raw = storage.getItem(recordKey(section, key))
+        // A stored null records an explicit removal, including for a legacy entry.
+        return [key, raw === null ? legacy[section][key] : parseStoredValue(raw)]
+      }))
+    }
+
+    const bookIds = books.map((book) => book.id)
+    return {
+      data: sanitizeLibrary({
+        bookmarks: readRecords('bookmarks', bookIds),
+        history: readRecords('history', bookIds),
+        preferences: readRecords('preferences', Object.keys(defaultPreferences)),
+      }),
+      storageAvailable: true,
+    }
   } catch {
     return { data: sanitizeLibrary(null), storageAvailable: false }
   }
@@ -76,61 +100,58 @@ export function LibraryProvider({ children }) {
   const [state, setState] = useState(readLibrary)
   const current = useRef(state)
 
-  const update = useCallback((change) => {
-    const stored = current.current.storageAvailable ? readLibrary() : current.current
-    const data = change(stored.storageAvailable ? stored.data : current.current.data)
-    let storageAvailable = true
+  const writeRecords = useCallback((section, changes) => {
+    const existing = current.current.data
+    const values = { ...existing[section] }
+    let storageAvailable = current.current.storageAvailable
 
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(data))
-    } catch {
-      storageAvailable = false
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) delete values[key]
+      else values[key] = value
+
+      try {
+        localStorage.setItem(recordKey(section, key), JSON.stringify(value))
+      } catch {
+        storageAvailable = false
+      }
     }
 
-    current.current = { data, storageAvailable }
+    current.current = { data: { ...existing, [section]: values }, storageAvailable }
     setState(current.current)
   }, [])
 
   useEffect(() => {
-    function sync(event) {
-      if (!current.current.storageAvailable || (event.key !== storageKey && event.key !== null)) return
-      if (event.storageArea !== localStorage) return
-      current.current = { data: parseLibrary(event.newValue), storageAvailable: true }
+    function refresh() {
+      if (!current.current.storageAvailable) return
+      current.current = readLibrary()
       setState(current.current)
     }
+
+    function sync(event) {
+      const { key } = event
+      if (key !== null && key !== legacyKey && !key.startsWith(recordPrefix)) return
+      refresh()
+    }
+
     window.addEventListener('storage', sync)
+    refresh()
     return () => window.removeEventListener('storage', sync)
   }, [])
 
   const savePosition = useCallback((bookId, chapter, position) => {
-    update((data) => ({
-      ...data,
-      history: {
-        ...data.history,
-        [bookId]: { chapter, ...position, updatedAt: Date.now() },
-      },
-    }))
-  }, [update])
+    writeRecords('history', { [bookId]: { chapter, ...position, updatedAt: Date.now() } })
+  }, [writeRecords])
 
   function setBookmark(bookId, saved) {
-    update((data) => {
-      const bookmarks = { ...data.bookmarks }
-      if (saved) bookmarks[bookId] = Date.now()
-      else delete bookmarks[bookId]
-      return { ...data, bookmarks }
-    })
+    writeRecords('bookmarks', { [bookId]: saved ? Date.now() : null })
   }
 
   function removeHistory(bookId) {
-    update((data) => {
-      const history = { ...data.history }
-      delete history[bookId]
-      return { ...data, history }
-    })
+    writeRecords('history', { [bookId]: null })
   }
 
   function changePreferences(preferences) {
-    update((data) => ({ ...data, preferences: { ...data.preferences, ...preferences } }))
+    writeRecords('preferences', preferences)
   }
 
   return (
