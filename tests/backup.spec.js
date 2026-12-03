@@ -119,6 +119,49 @@ test('R10 · show a keyboard-accessible preview and keep newer progress when mer
   await expect(page.getByRole('link', { name: '江南慢', exact: true })).toHaveCount(0)
 })
 
+test('R16 · keep the device reading settings when restoring books and progress', async ({ page }) => {
+  await page.goto(chapter(mist, 1))
+  await page.getByRole('button', { name: '阅读设置' }).click()
+  await page.getByRole('button', { name: '暖纸', exact: true }).click()
+  await page.getByRole('button', { name: '字号 22', exact: true }).click()
+  await page.getByRole('button', { name: '紧凑', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.goto('/shelf')
+
+  const file = backupFile({
+    bookmarks: { [river]: 100 },
+    positions: { [river]: { 2: { chapter: 2, paragraph: 2, offset: 0.5, percent: 30, updatedAt: 200 } } },
+  })
+  const input = page.locator('input[type="file"]')
+  await input.setInputFiles(file)
+  const dialog = backupDialog(page)
+  const option = dialog.getByRole('checkbox', { name: /使用备份中的阅读设置/ })
+  const confirm = dialog.getByRole('button', { name: '确认恢复' })
+  await expect(option).toBeChecked()
+  await option.focus()
+  await page.keyboard.press('Space')
+  await expect(option).not.toBeChecked()
+  await expect(dialog.getByText('将恢复1 部收藏、1 章进度。')).toBeVisible()
+  await confirm.click()
+  await expect(backupStatus(page)).toHaveText('已恢复1 部收藏、1 章进度。')
+
+  await page.reload()
+  const resume = page.getByRole('link', { name: '继续阅读' })
+  await expect(resume).toHaveAttribute('href', chapter(river, 2))
+  await resume.click()
+  await expect(page.locator('.reader')).toHaveClass(/theme-sepia/)
+  await expect(page.locator('.reader-text')).toHaveCSS('font-size', '22px')
+  await expect(page.locator('.reader-text')).toHaveCSS('line-height', '36.3px')
+
+  await page.goto('/shelf')
+  await input.setInputFiles(file)
+  await expect(option).toBeChecked()
+  await expect(dialog.getByText('将恢复阅读设置。')).toBeVisible()
+  await option.uncheck()
+  await expect(confirm).toBeDisabled()
+  await expect(dialog.getByText('这个备份无需合入新记录。')).toBeVisible()
+})
+
 test('R10 · invalid files and a rejected storage write leave the library intact', async ({ page }) => {
   await page.addInitScript(() => {
     const setItem = Storage.prototype.setItem
