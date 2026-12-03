@@ -3,7 +3,9 @@ import { expect, test } from '@playwright/test'
 
 const novel = '/book/letters-from-the-mist'
 const reader = '/read/letters-from-the-mist'
-const storageKey = 'juanjian.library.v1'
+const legacyKey = 'juanjian.library.v1'
+const positionKey = 'juanjian.library.v2.history.letters-from-the-mist'
+const bookmarkKey = 'juanjian.library.v2.bookmarks.letters-from-the-mist'
 
 test('R1–R3 · browse the showcase, filter genres, search, and open a chapter', async ({ page }) => {
   const errors = []
@@ -96,7 +98,7 @@ test('R5, R7–R8 · persist bookmarks, an exact reading position, and display s
     scrollTo(0, target)
     return target
   })
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).history['letters-from-the-mist'].percent, storageKey)).toBeGreaterThan(35)
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).percent, positionKey)).toBeGreaterThan(35)
   await page.reload()
   await expect(page.locator('.reader')).toHaveClass(/theme-night/)
   await expect(page.locator('.reader-text')).toHaveCSS('font-size', '24px')
@@ -121,13 +123,13 @@ test('R5, R7–R8 · persist bookmarks, an exact reading position, and display s
 
 test('R5 · malformed storage recovers and unavailable storage permits in-session use', async ({ page, context }) => {
   await page.goto(novel)
-  await page.evaluate((key) => localStorage.setItem(key, '{malformed'), storageKey)
+  await page.evaluate((key) => localStorage.setItem(key, '{malformed'), legacyKey)
   await page.reload()
   const bookmark = page.getByRole('button', { name: '收藏《雾海来信》' })
   await bookmark.click()
   await expect(bookmark).toHaveAttribute('aria-pressed', 'true')
-  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).bookmarks, storageKey)
-  expect(stored['letters-from-the-mist']).toEqual(expect.any(Number))
+  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), bookmarkKey)
+  expect(stored).toEqual(expect.any(Number))
 
   const blocked = await context.newPage()
   await blocked.addInitScript(() => {
@@ -182,7 +184,7 @@ test('R6 · check common pages and reader dialog with axe', async ({ page }) => 
 test('R4, R8 · keep the reading place through reflow and restart a chapter', async ({ page }) => {
   await page.goto(`${reader}/1`)
   await expect(page.getByRole('heading', { name: '海雾起时' })).toBeVisible()
-  const readingPosition = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).history['letters-from-the-mist'], storageKey)
+  const readingPosition = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), positionKey)
   await page.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * 0.48))
   await expect.poll(async () => (await readingPosition()).percent).toBeGreaterThan(40)
   const before = await readingPosition()
@@ -209,8 +211,10 @@ test('R5 · update open tabs without dropping other bookmarks', async ({ page, c
   const other = await context.newPage()
   await page.goto(novel)
   await other.goto('/book/south-of-the-river')
-  await page.getByRole('button', { name: '收藏《雾海来信》' }).click()
-  await other.getByRole('button', { name: '收藏《江南慢》' }).click()
+  await Promise.all([
+    page.getByRole('button', { name: '收藏《雾海来信》' }).click(),
+    other.getByRole('button', { name: '收藏《江南慢》' }).click(),
+  ])
   await page.locator('.header-shelf').click()
   await expect(page.locator('.shelf-row')).toHaveCount(2)
   await other.getByRole('button', { name: '收藏《江南慢》' }).click()
@@ -236,4 +240,29 @@ test('R1, R3 · every catalog entry links to readable chapters and a loaded cove
       expect(await page.locator('.reader-text p').count(), chapter).toBeGreaterThanOrEqual(5)
     }
   }
+})
+
+
+test('R5, R8 · read legacy records and keep an explicit removal after reload', async ({ page }) => {
+  await page.goto('/discover')
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({
+    bookmarks: { 'letters-from-the-mist': 123 },
+    history: { 'letters-from-the-mist': { chapter: 2, updatedAt: 123, paragraph: 0, offset: 0, percent: 0 } },
+    preferences: { fontSize: 24, theme: 'night' },
+  })), legacyKey)
+
+  await page.goto('/shelf')
+  await expect(page.getByRole('link', { name: '继续阅读' })).toHaveAttribute('href', `${reader}/2`)
+  await page.getByRole('link', { name: '继续阅读' }).click()
+  await expect(page.locator('.reader')).toHaveClass(/theme-night/)
+  await expect(page.locator('.reader-text')).toHaveCSS('font-size', '24px')
+
+  await page.goto('/shelf')
+  await page.getByRole('button', { name: '取消收藏《雾海来信》' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '书架还是空的' })).toBeVisible()
+  await page.getByRole('link', { name: /最近阅读/ }).click()
+  await page.getByRole('button', { name: '移除《雾海来信》的阅读记录' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()
 })
