@@ -1,9 +1,9 @@
 import { useRef } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen, ChevronLeft, ChevronRight, List, Type, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUp, BookOpen, ChevronLeft, ChevronRight, List, Type, X } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { BookmarkButton, StorageNotice } from './components/LibraryActions.jsx'
 import { chapterPath, getBook } from './data/catalog.js'
-import { defaultPreferences, fontSizes, themes, useLibrary } from './library.jsx'
+import { defaultPreferences, fontSizes, lineSpacings, themes, useLibrary } from './library.jsx'
 import { usePageTitle } from './page-title.js'
 import { useReaderPosition } from './reader-position.js'
 import './reader.css'
@@ -29,7 +29,7 @@ function ReaderDialog({ dialog, title, children }) {
   )
 }
 
-function ReaderSettings({ dialog }) {
+function ReaderSettings({ dialog, onRestart }) {
   const { preferences, changePreferences } = useLibrary()
 
   return (
@@ -43,6 +43,14 @@ function ReaderSettings({ dialog }) {
         </div>
       </fieldset>
       <fieldset className="reader-options">
+        <legend>正文行距</legend>
+        <div className="spacing-options">
+          {lineSpacings.map((spacing) => (
+            <button type="button" key={spacing.id} aria-pressed={preferences.lineSpacing === spacing.id} onClick={() => changePreferences({ lineSpacing: spacing.id })}>{spacing.name}</button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="reader-options">
         <legend>阅读背景</legend>
         <div className="theme-options">
           {themes.map((theme) => (
@@ -52,7 +60,10 @@ function ReaderSettings({ dialog }) {
           ))}
         </div>
       </fieldset>
-      <button className="button button-secondary settings-reset" type="button" onClick={() => changePreferences(defaultPreferences)}>恢复默认设置</button>
+      <div className="settings-actions">
+        <button className="button button-secondary" type="button" onClick={() => changePreferences(defaultPreferences)}>恢复默认设置</button>
+        <button className="button button-secondary" type="button" onClick={onRestart}><ArrowUp size={16} aria-hidden="true" />回到章首</button>
+      </div>
     </ReaderDialog>
   )
 }
@@ -79,13 +90,21 @@ function ReaderContent({ book, chapter }) {
   const directory = useRef(null)
   const settings = useRef(null)
   const body = useRef(null)
-  const progress = useReaderPosition(book, chapter, body)
+  const title = useRef(null)
+  const lineHeight = lineSpacings.find((spacing) => spacing.id === preferences.lineSpacing).height
+  const { progress, restart } = useReaderPosition(book, chapter, body, `${preferences.fontSize}/${lineHeight}`)
   const previous = book.chapters[chapter.number - 2]
   const next = book.chapters[chapter.number]
   usePageTitle(`${chapter.title} · ${book.title}`)
 
+  function restartChapter() {
+    settings.current.close()
+    restart()
+    title.current.focus({ preventScroll: true })
+  }
+
   return (
-    <div className={`reader theme-${preferences.theme}`} style={{ '--reader-font-size': `${preferences.fontSize}px` }}>
+    <div className={`reader theme-${preferences.theme}`} style={{ '--reader-font-size': `${preferences.fontSize}px`, '--reader-line-height': lineHeight }}>
       <a className="skip-link" href="#chapter-content">跳到章节正文</a>
       <header className="reader-toolbar">
         <div className="reader-toolbar-inner">
@@ -105,7 +124,7 @@ function ReaderContent({ book, chapter }) {
         <article aria-labelledby="reader-title">
           <header className="reader-heading">
             <p className="reader-kicker">第 {chapter.number} 章 <span aria-hidden="true">/</span> 共 {book.chapters.length} 章</p>
-            <h1 id="reader-title">{chapter.title}</h1>
+            <h1 id="reader-title" ref={title} tabIndex={-1}>{chapter.title}</h1>
             <p className="reader-credit">{book.author} 著</p>
           </header>
           <div ref={body} className="reader-text">
@@ -122,7 +141,7 @@ function ReaderContent({ book, chapter }) {
         </footer>
       </main>
       <ReaderChapters book={book} chapter={chapter} dialog={directory} />
-      <ReaderSettings dialog={settings} />
+      <ReaderSettings dialog={settings} onRestart={restartChapter} />
     </div>
   )
 }

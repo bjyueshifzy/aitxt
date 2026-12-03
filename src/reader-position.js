@@ -58,10 +58,13 @@ function restorePosition(body, position) {
   window.scrollTo(0, clamp(y, 0, range))
 }
 
-export function useReaderPosition(book, chapter, body) {
+export function useReaderPosition(book, chapter, body, layout) {
   const { history, savePosition } = useLibrary()
   const previous = history[book.id]
   const initial = useRef(previous?.chapter === chapter.number ? previous : startingPosition)
+  const latest = useRef(initial.current)
+  const pending = useRef(null)
+  const previousLayout = useRef(layout)
   const [progress, setProgress] = useState(Math.round(initial.current.percent))
 
   useLayoutEffect(() => {
@@ -72,19 +75,19 @@ export function useReaderPosition(book, chapter, body) {
     savePosition(book.id, chapter.number, { paragraph, offset, percent })
 
     let timer = 0
-    let pending = null
 
     function flush() {
       window.clearTimeout(timer)
       timer = 0
-      if (!pending) return
-      savePosition(book.id, chapter.number, pending)
-      pending = null
+      if (!pending.current) return
+      savePosition(book.id, chapter.number, pending.current)
+      pending.current = null
     }
 
     function onScroll() {
-      pending = measurePosition(readingBody)
-      setProgress(Math.round(pending.percent))
+      pending.current = measurePosition(readingBody)
+      latest.current = pending.current
+      setProgress(Math.round(pending.current.percent))
       if (!timer) timer = window.setTimeout(flush, 320)
     }
 
@@ -104,5 +107,20 @@ export function useReaderPosition(book, chapter, body) {
     }
   }, [body, book.id, chapter.number, savePosition])
 
-  return progress
+  useLayoutEffect(() => {
+    if (previousLayout.current === layout) return
+    previousLayout.current = layout
+    restorePosition(body.current, latest.current)
+    setProgress(Math.round(measurePosition(body.current).percent))
+  }, [body, layout])
+
+  function restart() {
+    window.scrollTo(0, 0)
+    pending.current = null
+    latest.current = startingPosition
+    setProgress(0)
+    savePosition(book.id, chapter.number, startingPosition)
+  }
+
+  return { progress, restart }
 }
