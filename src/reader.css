@@ -78,6 +78,7 @@
 .reader-end-label { display: flex; align-items: center; justify-content: center; gap: 7px; margin-bottom: 21px; color: var(--reader-muted); font-size: 12px; }
 .reader-end-label::before, .reader-end-label::after { content: ""; width: 52px; height: 1px; margin: 0 5px; background: var(--reader-line); }
 .reader-nav { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; padding-top: 15px; border-top: 1px solid var(--reader-line); }
+.reader .button { transition: none; }
 .reader .button-secondary, .reader .icon-button { border-color: var(--reader-line); background: var(--reader-panel); color: var(--reader-accent); }
 .reader .button-secondary:hover, .reader .icon-button:hover { background: var(--reader-soft); }
 .reader .button-secondary:disabled { cursor: default; color: var(--reader-muted); background: var(--reader-soft); }
