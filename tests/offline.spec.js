@@ -61,3 +61,23 @@ test('R11 · report an interrupted first download and allow a retry', async ({ p
   await download.click()
   await expect(panel.getByRole('button', { name: '移除离线版' })).toBeEnabled({ timeout: 15_000 })
 })
+
+test('R17 · sync offline readiness between open shelf tabs', async ({ page, context }) => {
+  const second = await context.newPage()
+  await page.goto('/shelf')
+  await second.goto('/shelf')
+  const firstPanel = page.getByRole('region', { name: '离线阅读' })
+  const secondPanel = second.getByRole('region', { name: '离线阅读' })
+  const download = (panel) => panel.getByRole('button', { name: '下载离线版' })
+  const remove = (panel) => panel.getByRole('button', { name: '移除离线版' })
+  await expect(download(secondPanel)).toBeEnabled()
+
+  await download(firstPanel).click()
+  await expect(remove(firstPanel)).toBeEnabled({ timeout: 15_000 })
+  await expect(remove(secondPanel)).toBeEnabled()
+
+  await remove(secondPanel).click()
+  await expect(download(secondPanel)).toBeEnabled()
+  await expect(download(firstPanel)).toBeEnabled()
+  await expect(firstPanel.getByRole('status')).toBeEmpty()
+})

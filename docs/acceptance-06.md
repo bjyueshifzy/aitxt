@@ -12,3 +12,9 @@
 - 如果备份中只有阅读设置存在差异，取消勾选后确认按钮不可用。重新选择文件会恢复默认勾选状态。
 - Chromium 桌面、手机视口与 Firefox 共通过 15 项备份检查，覆盖旧备份、较新进度合并、320px 弹窗与键盘、写入失败和跨标签页恢复。完整发布候选见 [测试分支 CI](https://github.com/bjyueshifzy/aitxt/actions?query=branch%3Atest)。
 - WebKit 将 `36.3px` 的计算行高序列化为 `36.299999px`。保留行高检查并改用带精度容差的数值比较，WebKit 由远端 CI 验收。
+
+## v0.6.1 离线状态同步验收
+
+- v0.6.0 在首个书架完成离线下载后，第二个已打开的书架仍显示下载按钮。Chromium 回归用例复现该问题。
+- 一个书架标签页下载、另一个标签页移除时，两处根据实际缓存更新说明和按钮。通知按应用子路径隔离，回到标签页时也会重新核查缓存。
+- Chromium 桌面、手机视口与 Firefox 共通过 9 项离线检查，覆盖双标签页、章节深链接、失败重试和阅读数据保留。发布候选见 [测试分支 CI](https://github.com/bjyueshifzy/aitxt/actions?query=branch%3Atest)。

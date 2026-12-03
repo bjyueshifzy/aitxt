@@ -1,28 +1,43 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
-import { downloadOfflineEdition, offlineReady, offlineSupported, removeOfflineEdition } from '../offline-edition.js'
+import { downloadOfflineEdition, offlineReady, offlineSupported, offlineUpdateChannel, removeOfflineEdition } from '../offline-edition.js'
 
 export function OfflineReading() {
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(true)
   const [message, setMessage] = useState('')
+  const updates = useRef(null)
+  const statusRequest = useRef(0)
+
+  const refresh = useCallback(async () => {
+    const request = ++statusRequest.current
+    const available = await offlineReady().catch(() => false)
+    if (request === statusRequest.current) setReady(available)
+  }, [])
 
   useEffect(() => {
     if (!offlineSupported) return
     let mounted = true
 
-    async function refresh() {
-      const available = await offlineReady().catch(() => false)
-      if (mounted) setReady(available)
+    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(offlineUpdateChannel) : null
+    updates.current = channel
+
+    function refreshFromAnotherTab() {
+      setMessage('')
+      refresh()
     }
 
+    channel?.addEventListener('message', refreshFromAnotherTab)
     refresh().finally(() => { if (mounted) setBusy(false) })
     window.addEventListener('focus', refresh)
     return () => {
       mounted = false
+      statusRequest.current += 1
+      channel?.close()
+      updates.current = null
       window.removeEventListener('focus', refresh)
     }
-  }, [])
+  }, [refresh])
 
   async function manageEdition() {
     setBusy(true)
@@ -30,11 +45,12 @@ export function OfflineReading() {
     try {
       if (ready) await removeOfflineEdition()
       else await downloadOfflineEdition()
-      setReady(!ready)
       setMessage(ready ? '已移除离线内容。' : '已下载离线内容。')
     } catch {
       setMessage(ready ? '暂时无法移除离线内容。请重试。' : '暂时无法下载离线内容。请联网后重试。')
     } finally {
+      updates.current?.postMessage('changed')
+      await refresh()
       setBusy(false)
     }
   }
