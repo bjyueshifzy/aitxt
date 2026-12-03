@@ -1,4 +1,4 @@
-.theme-paper {
+.theme-paper, html:has(.reader.theme-paper) {
   --reader-bg: #f8f9f5;
   --reader-panel: #fffffc;
   --reader-ink: #24322b;
@@ -10,7 +10,7 @@
   --reader-button-ink: #fff;
 }
 
-.theme-sepia {
+.theme-sepia, html:has(.reader.theme-sepia) {
   --reader-bg: #f5eddc;
   --reader-panel: #fbf5e9;
   --reader-ink: #43362a;
@@ -22,7 +22,7 @@
   --reader-button-ink: #fff;
 }
 
-.theme-night {
+.theme-night, html:has(.reader.theme-night) {
   --reader-bg: #1c2927;
   --reader-panel: #223330;
   --reader-ink: #e1ebe2;
@@ -34,6 +34,7 @@
   --reader-button-ink: #172f24;
 }
 
+html:has(.reader) { background: var(--reader-bg); }
 .reader { min-height: 100dvh; color: var(--reader-ink); background: var(--reader-bg); }
 .reader :focus-visible { outline-color: var(--reader-accent); }
 .reader-toolbar { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--reader-line); background: var(--reader-panel); }

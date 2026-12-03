@@ -176,6 +176,8 @@ test('R6 · check common pages and reader dialog with axe', async ({ page }) => 
 
   await page.getByRole('button', { name: '阅读设置' }).click()
   await page.getByRole('button', { name: '夜读', exact: true }).click()
+  const background = await page.locator('.reader').evaluate((reader) => getComputedStyle(reader).backgroundColor)
+  await expect(page.locator('html')).toHaveCSS('background-color', background)
   await expect(page.getByRole('button', { name: '恢复默认设置' })).toHaveCSS('transition-duration', '0s')
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([])
