@@ -3,6 +3,7 @@ const workerURL = new URL('offline-worker.js', scope).href
 const cachePrefix = `juanjian.offline.${scope}|`
 
 export const offlineSupported = import.meta.env.PROD && window.isSecureContext && 'serviceWorker' in navigator && 'caches' in window
+export const offlineUpdateChannel = `juanjian.offline-updates.${scope}`
 
 function askWorker(worker, request, timeout) {
   return new Promise((resolve) => {
