@@ -150,8 +150,9 @@ test('R16 · keep the device reading settings when restoring books and progress'
   await expect(resume).toHaveAttribute('href', chapter(river, 2))
   await resume.click()
   await expect(page.locator('.reader')).toHaveClass(/theme-sepia/)
-  await expect(page.locator('.reader-text')).toHaveCSS('font-size', '22px')
-  await expect(page.locator('.reader-text')).toHaveCSS('line-height', '36.3px')
+  const readerText = page.locator('.reader-text')
+  await expect(readerText).toHaveCSS('font-size', '22px')
+  await expect.poll(() => readerText.evaluate((element) => Number.parseFloat(getComputedStyle(element).lineHeight))).toBeCloseTo(36.3, 3)
 
   await page.goto('/shelf')
   await input.setInputFiles(file)
