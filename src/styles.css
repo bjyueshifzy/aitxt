@@ -368,7 +368,9 @@ h1, h2, h3, p { margin: 0; }
 .chapter-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 16px 0 0; padding: 0; list-style: none; }
 .chapter-list a { display: flex; gap: 12px; align-items: center; min-height: 57px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 14px; font-weight: 650; }
 .chapter-list a:hover { border-color: #92b19e; background: #eef3ea; }
-.chapter-list a svg { margin-left: auto; flex: none; color: #4c6a58; }
+.chapter-list a svg { flex: none; color: #4c6a58; }
+.chapter-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.chapter-position { flex: none; white-space: nowrap; color: var(--muted); font-size: 12px; font-weight: 550; }
 .chapter-number { flex: none; color: var(--muted); font-size: 12px; font-weight: 500; }
 
 @media (max-width: 1100px) {

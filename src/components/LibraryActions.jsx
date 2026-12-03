@@ -7,6 +7,12 @@ export function readingPath(book, position) {
   return chapterPath(book, chapter)
 }
 
+export function ChapterProgress({ position }) {
+  if (!position) return null
+  const label = position.percent >= 100 ? '读到章末' : position.percent > 0 ? `读到 ${Math.max(1, Math.floor(position.percent))}%` : '已打开'
+  return <span className="chapter-position">{label}</span>
+}
+
 export function BookmarkButton({ book, compact = false }) {
   const { bookmarks, setBookmark } = useLibrary()
   const saved = Object.hasOwn(bookmarks, book.id)

@@ -4,8 +4,8 @@ import { expect, test } from '@playwright/test'
 const novel = '/book/letters-from-the-mist'
 const reader = '/read/letters-from-the-mist'
 const legacyKey = 'juanjian.library.v1'
-const positionKey = 'juanjian.library.v2.history.letters-from-the-mist'
-const bookmarkKey = 'juanjian.library.v2.bookmarks.letters-from-the-mist'
+const positionKey = 'juanjian.library.v3.positions.letters-from-the-mist.1'
+const bookmarkKey = 'juanjian.library.v3.bookmarks.letters-from-the-mist'
 
 test('R1–R3 · browse the showcase, filter genres, search, and open a chapter', async ({ page }) => {
   const errors = []
@@ -98,7 +98,7 @@ test('R5, R7–R8 · persist bookmarks, an exact reading position, and display s
     scrollTo(0, target)
     return target
   })
-  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).percent, positionKey)).toBeGreaterThan(35)
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).value.percent, positionKey)).toBeGreaterThan(35)
   await page.reload()
   await expect(page.locator('.reader')).toHaveClass(/theme-night/)
   await expect(page.locator('.reader-text')).toHaveCSS('font-size', '24px')
@@ -128,7 +128,7 @@ test('R5 · malformed storage recovers and unavailable storage permits in-sessio
   const bookmark = page.getByRole('button', { name: '收藏《雾海来信》' })
   await bookmark.click()
   await expect(bookmark).toHaveAttribute('aria-pressed', 'true')
-  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), bookmarkKey)
+  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).value, bookmarkKey)
   expect(stored).toEqual(expect.any(Number))
 
   const blocked = await context.newPage()
@@ -185,7 +185,7 @@ test('R6 · check common pages and reader dialog with axe', async ({ page }) => 
 test('R4, R8 · keep the reading place through reflow and restart a chapter', async ({ page }) => {
   await page.goto(`${reader}/1`)
   await expect(page.getByRole('heading', { name: '海雾起时' })).toBeVisible()
-  const readingPosition = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), positionKey)
+  const readingPosition = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).value, positionKey)
   await page.evaluate(() => scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * 0.48))
   await expect.poll(async () => (await readingPosition()).percent).toBeGreaterThan(40)
   const before = await readingPosition()
@@ -264,6 +264,90 @@ test('R5, R8 · read legacy records and keep an explicit removal after reload', 
   await expect(page.getByRole('heading', { name: '书架还是空的' })).toBeVisible()
   await page.getByRole('link', { name: /最近阅读/ }).click()
   await page.getByRole('button', { name: '移除《雾海来信》的阅读记录' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()
+})
+
+test('R9 · maintain both chapter positions across tabs, navigation, and reload', async ({ page, context }) => {
+  const otherChapter = await context.newPage()
+  await page.goto(`${reader}/1`)
+  await otherChapter.goto(`${reader}/2`)
+
+  async function readTo(tab, ratio) {
+    const y = await tab.evaluate((part) => {
+      const y = Math.round((document.documentElement.scrollHeight - innerHeight) * part)
+      scrollTo(0, y)
+      return y
+    }, ratio)
+    await expect.poll(() => tab.evaluate(() => Math.round(document.querySelector('progress').value))).toBeCloseTo(ratio * 100, -1)
+    return y
+  }
+
+  const [firstY, secondY] = await Promise.all([readTo(page, 0.45), readTo(otherChapter, 0.65)])
+  await expect.poll(() => page.evaluate(() => [1, 2].map((number) => JSON.parse(localStorage.getItem(`juanjian.library.v3.positions.letters-from-the-mist.${number}`)).value.percent))).toEqual([
+    expect.closeTo(45, -1), expect.closeTo(65, -1),
+  ])
+
+  async function hasPosition(tab, y) {
+    await expect.poll(async () => Math.abs((await tab.evaluate(() => scrollY)) - y)).toBeLessThan(25)
+  }
+
+  const toolBar = page.getByRole('group', { name: '阅读工具' })
+  await toolBar.getByRole('button', { name: '目录' }).click()
+  const directory = page.getByRole('dialog', { name: '章节目录' })
+  await expect(directory.getByRole('link', { name: /海雾起时.*读到 \d+%/ })).toBeVisible()
+  await directory.getByRole('link', { name: /没有落款的人.*读到 \d+%/ }).click()
+  await hasPosition(page, secondY)
+  await page.reload()
+  await hasPosition(page, secondY)
+
+  await page.getByRole('link', { name: '雾海来信', exact: true }).click()
+  await expect(page.getByRole('link', { name: '继续阅读' })).toHaveAttribute('href', `${reader}/2`)
+  await page.getByRole('link', { name: /海雾起时.*读到 \d+%/ }).click()
+  await hasPosition(page, firstY)
+
+  await otherChapter.close()
+  await page.goto('/shelf?view=history')
+  await page.getByRole('button', { name: '移除《雾海来信》的阅读记录' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()
+  await page.goto(novel)
+  await expect(page.getByRole('link', { name: /读到 \d+%/ })).toHaveCount(0)
+})
+
+test('R9 · read legacy v2 chapter positions and respect old bookmark removals', async ({ page }) => {
+  await page.goto(novel)
+  await page.evaluate(({ legacyKey, id }) => {
+    localStorage.setItem(legacyKey, JSON.stringify({ bookmarks: { [id]: 123 }, history: { [id]: { chapter: 1, updatedAt: 123 } } }))
+    localStorage.setItem(`juanjian.library.v2.bookmarks.${id}`, 'null')
+    localStorage.setItem(`juanjian.library.v2.history.${id}`, JSON.stringify({ chapter: 2, updatedAt: 456, paragraph: 5, offset: 0.5, percent: 42 }))
+  }, { legacyKey, id: 'letters-from-the-mist' })
+  await page.reload()
+  await expect(page.getByRole('button', { name: '收藏《雾海来信》' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByRole('link', { name: /没有落款的人.*读到 42%/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /海雾起时/ })).toHaveText(/海雾起时$/)
+  await page.getByRole('link', { name: '继续阅读' }).click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
+})
+
+test('R9 · a delayed scroll save cannot restore history cleared from another tab', async ({ page, context }) => {
+  const reading = await context.newPage()
+  const clockStart = Date.now() - 60_000
+  await reading.clock.install({ time: clockStart })
+  await reading.clock.pauseAt(clockStart + 3_000)
+  await reading.goto(`${reader}/1`)
+  await expect(reading.getByRole('heading', { name: '海雾起时' })).toBeVisible()
+  await page.goto('/shelf?view=history')
+  const remove = page.getByRole('button', { name: '移除《雾海来信》的阅读记录' })
+  await expect(remove).toBeVisible()
+
+  await reading.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight / 2)
+    window.dispatchEvent(new Event('scroll'))
+  })
+  await expect.poll(() => reading.locator('progress').evaluate((element) => element.value)).toBeGreaterThan(0)
+  await remove.click()
+  await reading.clock.runFor(350)
   await page.reload()
   await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()
 })
