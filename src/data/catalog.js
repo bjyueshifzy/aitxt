@@ -77,10 +77,15 @@ const catalog = [
   },
 ]
 
-export const books = catalog.map((book) => ({
-  ...book,
-  chapters: stories[book.id].map((chapter, index) => ({ ...chapter, number: index + 1 })),
-}))
+export const books = catalog.map((book) => {
+  const story = stories[book.id]
+  const characterCount = story.flatMap((chapter) => chapter.paragraphs).join('').replace(/[^\p{L}\p{N}]/gu, '').length
+  return {
+    ...book,
+    characterCount,
+    chapters: story.map((chapter, index) => ({ ...chapter, number: index + 1 })),
+  }
+})
 
 export function getBook(id) {
   return books.find((book) => book.id === id)

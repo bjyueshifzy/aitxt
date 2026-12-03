@@ -224,7 +224,7 @@ test('R1, R3 · every catalog entry links to readable chapters and a loaded cove
     await page.goto(href)
     await expect.poll(() => page.locator('.book-overview img').evaluate((cover) => cover.complete && cover.naturalWidth > 0)).toBeTruthy()
     const chapters = await page.locator('.chapter-list a').evaluateAll((links) => links.map((link) => link.pathname))
-    expect(chapters.length, href).toBeGreaterThanOrEqual(2)
+    expect(chapters, href).toHaveLength(3)
 
     for (const chapter of chapters) {
       await page.goto(chapter)
