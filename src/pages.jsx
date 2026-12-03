@@ -94,7 +94,7 @@ export function BookDetails() {
         <div className="book-intro">
           <div className="book-intro-tags"><span className="genre-tag">{book.setting}</span><span>{book.status}</span></div>
           <h1 id="book-title">{book.title}</h1>
-          <p className="book-intro-author">{book.author} 著<span aria-hidden="true">·</span>共 {book.chapters.length} 章</p>
+          <p className="book-intro-author">{book.author} 著<span aria-hidden="true">·</span>共 {book.chapters.length} 章<span aria-hidden="true">·</span>{book.characterCount.toLocaleString('zh-CN')} 字</p>
           <p className="book-intro-line">{book.line}</p>
           <p className="book-intro-description">{book.description}</p>
           <div className="book-intro-actions">
