@@ -102,19 +102,18 @@ h1, h2, h3, p { margin: 0; }
   background: #39735a;
 }
 
-.header-search {
+.search-field {
   display: flex;
   align-items: center;
-  width: min(310px, 33vw);
   min-height: 40px;
   padding: 0 7px 0 4px;
-  margin-left: auto;
   border: 1px solid #e8ede7;
   border-radius: 9px;
   background: #f5f7f3;
 }
-.header-search:focus-within { outline: 2px solid #6b9a85; outline-offset: 2px; }
-.header-search input {
+.header-search { width: min(310px, 33vw); margin-left: auto; }
+.search-field:focus-within { outline: 2px solid #6b9a85; outline-offset: 2px; }
+.search-field input {
   width: 100%;
   min-width: 0;
   padding: 9px 4px;
@@ -125,8 +124,9 @@ h1, h2, h3, p { margin: 0; }
   outline: none;
   appearance: none;
 }
-.header-search input::placeholder { color: #65746b; }
-.header-search input::-webkit-search-cancel-button { display: none; }
+.search-field input::placeholder { color: #65746b; }
+.search-field input::-webkit-search-cancel-button { display: none; }
+.search-icon { flex: none; margin-inline: 8px; color: #51665b; }
 .search-submit, .search-clear {
   display: grid;
   place-items: center;
@@ -398,7 +398,7 @@ h1, h2, h3, p { margin: 0; }
   .primary-nav { justify-content: center; gap: 15px; min-height: 43px; }
   .primary-nav a[aria-current]::after { bottom: 3px; }
   .header-search { width: 100%; grid-column: 1 / -1; margin: 3px 0 0; }
-  .header-search input { font-size: 16px; }
+  .search-field input { font-size: 16px; }
   .home-page { padding: 17px 0 44px; }
   .spotlight { min-height: 350px; border-radius: 14px; }
   .spotlight-content { max-width: 100%; padding: 28px 19px 62px; }
@@ -472,6 +472,7 @@ h1, h2, h3, p { margin: 0; }
 .shelf-tabs a { display: inline-flex; align-items: center; min-height: 41px; gap: 7px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #365448; font-size: 14px; font-weight: 700; }
 .shelf-tabs a[aria-current], .shelf-tabs a:hover { border-color: #98b4a1; background: #e8efe6; }
 .shelf-tabs a span { margin-left: 2px; color: #4b6757; font-size: 12px; }
+.shelf-search { width: min(100%, 360px); margin-bottom: 14px; }
 .shelf-list { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
 .shelf-row { display: grid; align-items: center; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 15px; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: white; }
 .shelf-title { font-weight: 800; font-size: 17px; }
