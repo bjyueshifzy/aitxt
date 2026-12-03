@@ -483,6 +483,21 @@ h1, h2, h3, p { margin: 0; }
 .shelf-progress progress::-webkit-progress-value { background: #507b62; }
 .shelf-progress progress::-moz-progress-bar { background: #507b62; }
 .shelf-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.shelf-backup { margin-top: 22px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.shelf-backup-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.shelf-backup h2 { font-size: 16px; }
+.shelf-backup p, .backup-message { color: var(--muted); font-size: 13px; line-height: 1.7; }
+.shelf-backup-row p { margin-top: 4px; }
+.shelf-backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.shelf-backup-actions .button { min-height: 42px; }
+.backup-message:not(:empty) { margin-top: 10px; }
+.backup-dialog { width: min(440px, calc(100% - 28px)); max-height: calc(100% - 28px); padding: 20px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--paper); }
+.backup-dialog::backdrop { background: #101b18a8; }
+.backup-dialog h2 { margin-bottom: 8px; font-size: 20px; }
+.backup-preview { margin-top: 12px; padding: 10px 12px; border-radius: 7px; background: var(--soft); overflow-wrap: anywhere; }
+.backup-preview .backup-file { color: var(--ink); font-weight: 700; }
+.backup-dialog .backup-problem { margin-top: 10px; color: #852b25; }
+.backup-dialog-actions { justify-content: flex-end; margin-top: 14px; }
 .icon-button { display: inline-grid; place-items: center; flex: none; width: 41px; height: 41px; padding: 0; border: 1px solid var(--line); border-radius: 8px; color: var(--green-dark); background: transparent; }
 .icon-button:hover { background: #eaf1e9; }
 

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { planRestore } from './library-backup.js'
 import { addRecords, bookmarkRecord, clearHistoryRecord, isLibraryStorageEvent, libraryData, persistRecords, positionRecord, preferenceRecord, readLibrary } from './library-storage.js'
 
 const LibraryContext = createContext(null)
@@ -68,7 +69,23 @@ export function LibraryProvider({ children }) {
     writeRecords(Object.fromEntries(Object.entries(preferences).map(([name, value]) => [preferenceRecord(name), value])))
   }
 
-  const value = { ...libraryData(state), storageAvailable: state.storageAvailable, savePosition, setBookmark, removeHistory, changePreferences }
+  function restoreBackup(backup) {
+    if (!current.current.storageAvailable) return null
+    const stored = readLibrary()
+    if (!stored.storageAvailable) return null
+
+    const { changes, counts } = planRestore(libraryData(stored), backup)
+    if (Object.keys(changes).length === 0) return counts
+
+    try {
+      updateState(persistRecords(stored, addRecords(stored, changes), true))
+      return counts
+    } catch {
+      return null
+    }
+  }
+
+  const value = { ...libraryData(state), storageAvailable: state.storageAvailable, savePosition, setBookmark, removeHistory, changePreferences, restoreBackup }
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>
 }
 
