@@ -118,6 +118,7 @@ html:has(.reader-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .reader-options button { min-height: 40px; padding: 4px 3px; border: 1px solid var(--reader-line); border-radius: 7px; background: var(--reader-panel); color: var(--reader-ink); font-size: 13px; }
 .reader-options button:hover { border-color: var(--reader-accent); }
 .reader-options button[aria-pressed="true"] { outline: 2px solid var(--reader-accent); outline-offset: -2px; background: var(--reader-soft); font-weight: 750; }
+.reader-options button:focus-visible { outline: 3px solid var(--reader-accent); outline-offset: 2px; }
 .theme-option { display: grid; justify-items: center; gap: 3px; }
 .theme-sample { display: grid; place-items: center; min-width: 29px; min-height: 28px; font-family: var(--serif); font-size: 17px; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

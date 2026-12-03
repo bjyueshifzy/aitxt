@@ -20,7 +20,7 @@ npx playwright install --with-deps chromium firefox webkit
 npm test
 ```
 
-完整验收涵盖 Chromium 桌面和手机视口、Firefox 桌面与 WebKit 手机视口。Playwright 会在端口 4173 启动独立的生产预览。若环境已提供 Chromium，可以设定 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 后选择 `desktop` 和 `mobile` 项目执行。
+完整验收涵盖 Chromium 桌面和手机视口、Firefox 桌面与 WebKit 手机视口。Playwright 会用 `.playwright-dist/` 中的独立构建在端口 4173 启动验收预览。若环境已提供 Chromium，可以设定 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 后选择 `desktop` 和 `mobile` 项目执行。
 
 ## 内容与本地数据
 

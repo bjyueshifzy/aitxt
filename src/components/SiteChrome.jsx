@@ -32,7 +32,7 @@ function SearchForm() {
     <form className="header-search" role="search" onSubmit={search}>
       <label className="sr-only" htmlFor="search-query">搜索书名、作者或题材</label>
       <button className="search-submit" type="submit" aria-label="搜索"><Search size={18} aria-hidden="true" /></button>
-      <input id="search-query" type="search" placeholder="搜索书名、作者或题材" value={value} onChange={(event) => setValue(event.target.value)} />
+      <input id="search-query" type="search" enterKeyHint="search" placeholder="搜索书名、作者或题材" value={value} onChange={(event) => setValue(event.target.value)} />
       {value && (
         <button className="search-clear" type="button" aria-label="清空输入" onClick={() => setValue('')}>
           <X size={16} aria-hidden="true" />

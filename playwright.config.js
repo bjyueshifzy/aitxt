@@ -20,7 +20,7 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['iPhone 13'] } },
   ],
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4173',
+    command: 'npm run build -- --outDir .playwright-dist && npm run preview -- --port 4173 --outDir .playwright-dist',
     url: baseURL,
     timeout: 60_000,
     reuseExistingServer: !process.env.CI,

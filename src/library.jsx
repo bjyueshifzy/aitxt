@@ -112,11 +112,11 @@ export function LibraryProvider({ children }) {
     }))
   }, [update])
 
-  function toggleBookmark(bookId) {
+  function setBookmark(bookId, saved) {
     update((data) => {
       const bookmarks = { ...data.bookmarks }
-      if (Object.hasOwn(bookmarks, bookId)) delete bookmarks[bookId]
-      else bookmarks[bookId] = Date.now()
+      if (saved) bookmarks[bookId] = Date.now()
+      else delete bookmarks[bookId]
       return { ...data, bookmarks }
     })
   }
@@ -134,7 +134,7 @@ export function LibraryProvider({ children }) {
   }
 
   return (
-    <LibraryContext.Provider value={{ ...state.data, storageAvailable: state.storageAvailable, savePosition, toggleBookmark, removeHistory, changePreferences }}>
+    <LibraryContext.Provider value={{ ...state.data, storageAvailable: state.storageAvailable, savePosition, setBookmark, removeHistory, changePreferences }}>
       {children}
     </LibraryContext.Provider>
   )

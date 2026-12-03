@@ -8,7 +8,7 @@ export function readingPath(book, position) {
 }
 
 export function BookmarkButton({ book, compact = false }) {
-  const { bookmarks, toggleBookmark } = useLibrary()
+  const { bookmarks, setBookmark } = useLibrary()
   const saved = Object.hasOwn(bookmarks, book.id)
   const Icon = saved ? BookmarkCheck : Bookmark
 
@@ -18,7 +18,7 @@ export function BookmarkButton({ book, compact = false }) {
       type="button"
       aria-label={`收藏《${book.title}》`}
       aria-pressed={saved}
-      onClick={() => toggleBookmark(book.id)}
+      onClick={() => setBookmark(book.id, !saved)}
     >
       <Icon size={compact ? 20 : 18} aria-hidden="true" />
       <span>收藏</span>

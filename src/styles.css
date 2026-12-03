@@ -389,6 +389,7 @@ h1, h2, h3, p { margin: 0; }
   .primary-nav { justify-content: center; gap: 15px; min-height: 43px; }
   .primary-nav a[aria-current]::after { bottom: 3px; }
   .header-search { width: 100%; grid-column: 1 / -1; margin: 3px 0 0; }
+  .header-search input { font-size: 16px; }
   .home-page { padding: 17px 0 44px; }
   .spotlight { min-height: 350px; border-radius: 14px; }
   .spotlight-content { max-width: 100%; padding: 28px 19px 62px; }

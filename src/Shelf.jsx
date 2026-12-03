@@ -1,7 +1,8 @@
+import { useRef } from 'react'
 import { ArrowRight, Bookmark, BookOpen, Clock, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Cover } from './components/Discovery.jsx'
-import { BookmarkButton, readingPath } from './components/LibraryActions.jsx'
+import { readingPath } from './components/LibraryActions.jsx'
 import { getBook } from './data/catalog.js'
 import { entriesByRecent, useLibrary } from './library.jsx'
 import { usePageTitle } from './page-title.js'
@@ -27,10 +28,17 @@ export function RecentReading() {
   )
 }
 
-function ShelfRow({ book, position, isHistory }) {
-  const { removeHistory } = useLibrary()
+function ShelfRow({ book, position, isHistory, onRemove }) {
+  const { removeHistory, setBookmark } = useLibrary()
   const chapter = position && book.chapters[position.chapter - 1]
   const percentage = position && Math.round(position.percent)
+  const removeLabel = isHistory ? `移除《${book.title}》的阅读记录` : `取消收藏《${book.title}》`
+
+  function removeRecord() {
+    if (isHistory) removeHistory(book.id)
+    else setBookmark(book.id, false)
+    onRemove()
+  }
 
   return (
     <li className="shelf-row">
@@ -47,11 +55,16 @@ function ShelfRow({ book, position, isHistory }) {
       </div>
       <div className="shelf-actions">
         <Link className="button button-primary" to={readingPath(book, position)}><BookOpen size={17} aria-hidden="true" />{position ? '继续阅读' : '开始阅读'}</Link>
-        {isHistory ? (
-          <button className="icon-button" type="button" aria-label={`移除《${book.title}》的阅读记录`} onClick={() => removeHistory(book.id)}><X size={18} aria-hidden="true" /></button>
-        ) : (
-          <BookmarkButton book={book} />
-        )}
+        <button
+          className={isHistory ? 'icon-button' : 'button button-secondary'}
+          type="button"
+          aria-label={removeLabel}
+          title={isHistory ? removeLabel : undefined}
+          onClick={removeRecord}
+        >
+          <X size={18} aria-hidden="true" />
+          {!isHistory && '取消收藏'}
+        </button>
       </div>
     </li>
   )
@@ -61,6 +74,7 @@ export function Shelf() {
   usePageTitle('我的书架')
   const { bookmarks, history } = useLibrary()
   const [params] = useSearchParams()
+  const activeTab = useRef(null)
   const isHistory = params.get('view') === 'history'
   const records = entriesByRecent(isHistory ? history : bookmarks)
   const EmptyIcon = isHistory ? Clock : Bookmark
@@ -72,12 +86,12 @@ export function Shelf() {
         <p>收藏与阅读进度保存在当前浏览器中。</p>
       </header>
       <nav className="shelf-tabs" aria-label="书架视图">
-        <Link to="/shelf" aria-current={isHistory ? undefined : 'page'}><Bookmark size={17} aria-hidden="true" />我的收藏 <span>{Object.keys(bookmarks).length}</span></Link>
-        <Link to="/shelf?view=history" aria-current={isHistory ? 'page' : undefined}><Clock size={17} aria-hidden="true" />最近阅读 <span>{Object.keys(history).length}</span></Link>
+        <Link ref={isHistory ? undefined : activeTab} to="/shelf" aria-current={isHistory ? undefined : 'page'}><Bookmark size={17} aria-hidden="true" />我的收藏 <span>{Object.keys(bookmarks).length}</span></Link>
+        <Link ref={isHistory ? activeTab : undefined} to="/shelf?view=history" aria-current={isHistory ? 'page' : undefined}><Clock size={17} aria-hidden="true" />最近阅读 <span>{Object.keys(history).length}</span></Link>
       </nav>
       {records.length ? (
         <ul className="shelf-list">
-          {records.map(([id]) => <ShelfRow key={id} book={getBook(id)} position={history[id]} isHistory={isHistory} />)}
+          {records.map(([id]) => <ShelfRow key={id} book={getBook(id)} position={history[id]} isHistory={isHistory} onRemove={() => activeTab.current?.focus()} />)}
         </ul>
       ) : (
         <div className="empty-state">
