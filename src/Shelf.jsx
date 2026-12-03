@@ -34,7 +34,7 @@ function ShelfRow({ book, position, isHistory }) {
 
   return (
     <li className="shelf-row">
-      <Link to={`/book/${book.id}`} tabIndex={-1} aria-hidden="true"><Cover book={book} compact /></Link>
+      <Cover book={book} compact />
       <div className="shelf-book">
         <Link className="shelf-title" to={`/book/${book.id}`}>{book.title}</Link>
         <p>{book.author} · {chapter ? `第 ${chapter.number} 章 · ${chapter.title}` : book.setting}</p>

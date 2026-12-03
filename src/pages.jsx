@@ -53,12 +53,11 @@ export function Discover() {
         <p>按题材浏览，或搜索你想读的作品。</p>
       </header>
       <GenreFilters current={genre} onChange={changeGenre} />
-      <div className="result-summary" role="status">
-        {query.trim() && <strong className="search-term">“{query.trim()}”</strong>}
-        <span>共 {items.length} 部作品</span>
+      <div className="result-summary">
+        <p role="status">{query.trim() && <strong>“{query.trim()}” </strong>}共 {items.length} 部作品</p>
         {query.trim() && <Link className="text-link" to={genre ? `/discover?genre=${encodeURIComponent(genre)}` : '/discover'}>清除搜索</Link>}
       </div>
-      {items.length > 0 ? <BookGrid items={items} /> : (
+      {items.length > 0 ? <section aria-label="作品列表"><h2 className="sr-only">作品列表</h2><BookGrid items={items} /></section> : (
         <div className="empty-state">
           <div className="empty-icon"><Search size={25} aria-hidden="true" /></div>
           <h2>没有找到相关作品</h2>

@@ -1,0 +1,175 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
+
+const novel = '/book/letters-from-the-mist'
+const reader = '/read/letters-from-the-mist'
+const storageKey = 'juanjian.library.v1'
+
+test('R1–R3 · browse the showcase, filter genres, search, and open a chapter', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('雾海来信')
+  await page.getByRole('button', { name: '下一部推荐' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('江南慢')
+  await page.getByRole('button', { name: '雾海来信', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('雾海来信')
+
+  const cards = page.locator('.book-card')
+  await expect(cards).toHaveCount(6)
+  await page.getByRole('button', { name: '悬疑', exact: true }).click()
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first()).toContainText('第七站台')
+
+  const search = page.getByRole('searchbox')
+  await search.fill('闻昼 科幻')
+  await search.press('Enter')
+  await expect(page).toHaveURL(/\/discover\?q=/)
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first()).toContainText('最后一条轨道')
+  await page.reload()
+  await expect(search).toHaveValue('闻昼 科幻')
+  await expect(cards).toHaveCount(1)
+
+  await search.fill('本书不存在')
+  await page.getByRole('button', { name: '搜索', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '没有找到相关作品' })).toBeVisible()
+  await page.getByRole('link', { name: '清除搜索' }).click()
+  await expect(cards).toHaveCount(6)
+
+  await page.getByRole('heading', { name: '雾海来信' }).click()
+  await expect(page).toHaveURL(novel)
+  await page.getByRole('link', { name: /没有落款的人/ }).click()
+  await expect(page).toHaveURL(`${reader}/2`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('没有落款的人')
+  expect(errors).toEqual([])
+})
+
+test('R3–R4 · chapter navigation, boundary controls, and invalid routes', async ({ page }) => {
+  await page.goto(`${reader}/1`)
+  const navigation = page.getByRole('navigation', { name: '章节导航' })
+  await expect(navigation.getByRole('button', { name: '上一章' })).toBeDisabled()
+  await navigation.getByRole('link', { name: '下一章' }).click()
+  await expect(page.getByRole('heading', { name: '没有落款的人' })).toBeVisible()
+  const directory = page.getByRole('group', { name: '阅读工具' }).getByRole('button', { name: '目录' })
+  await directory.click()
+  const dialog = page.getByRole('dialog', { name: '章节目录' })
+  await expect(dialog.getByRole('link', { name: /没有落款的人/ })).toHaveAttribute('aria-current', 'page')
+  await dialog.getByRole('link', { name: /灯塔之后/ }).click()
+  await expect(page.getByRole('heading', { name: '灯塔之后' })).toBeVisible()
+  await expect(dialog).toBeHidden()
+  await expect(navigation.getByRole('link', { name: '下一章' })).toHaveCount(0)
+  await navigation.getByRole('link', { name: '返回作品' }).click()
+  await expect(page).toHaveURL(novel)
+
+  await page.goto(`${reader}/99`)
+  await expect(page.getByRole('heading', { name: '这个章节找不到了' })).toBeVisible()
+  await page.getByRole('link', { name: '返回作品目录' }).click()
+  await expect(page).toHaveURL(novel)
+  await page.goto('/book/unknown')
+  await expect(page.getByRole('heading', { name: '这部作品找不到了' })).toBeVisible()
+  await page.goto('/does-not-exist')
+  await expect(page.getByRole('heading', { name: '这个页面找不到了' })).toBeVisible()
+})
+
+test('R5, R7–R8 · persist bookmarks, an exact reading position, and display settings', async ({ page }) => {
+  await page.goto(novel)
+  const bookmark = page.getByRole('button', { name: '收藏《雾海来信》' })
+  await bookmark.click()
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('link', { name: '开始阅读' }).click()
+  await expect(page.getByRole('heading', { name: '海雾起时' })).toBeVisible()
+
+  const settings = page.getByRole('button', { name: '阅读设置' })
+  await settings.click()
+  const dialog = page.getByRole('dialog', { name: '阅读设置' })
+  await dialog.getByRole('button', { name: '字号 24', exact: true }).click()
+  await dialog.getByRole('button', { name: '夜读', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(settings).toBeFocused()
+  await expect(page.locator('.reader-text')).toHaveCSS('font-size', '24px')
+
+  const y = await page.evaluate(() => {
+    const target = Math.round((document.documentElement.scrollHeight - innerHeight) * 0.42)
+    scrollTo(0, target)
+    return target
+  })
+  await expect.poll(async () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).history['letters-from-the-mist'].percent, storageKey)).toBeGreaterThan(35)
+  await page.reload()
+  await expect(page.locator('.reader')).toHaveClass(/theme-night/)
+  await expect(page.locator('.reader-text')).toHaveCSS('font-size', '24px')
+  await expect.poll(async () => Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(25)
+
+  await page.getByRole('link', { name: '雾海来信', exact: true }).click()
+  await page.getByRole('link', { name: '卷间首页' }).first().click()
+  await expect(page.getByRole('region', { name: '最近阅读' }).getByRole('link', { name: '继续阅读' })).toHaveAttribute('href', `${reader}/1`)
+  await page.locator('.header-shelf').click()
+  await expect(page.getByRole('link', { name: '雾海来信', exact: true })).toBeVisible()
+  await page.reload()
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true')
+  await bookmark.click()
+  await expect(page.getByRole('heading', { name: '书架还是空的' })).toBeVisible()
+  await page.getByRole('link', { name: /最近阅读/ }).click()
+  await expect(page.getByRole('link', { name: '继续阅读' })).toHaveAttribute('href', `${reader}/1`)
+  await page.getByRole('button', { name: '移除《雾海来信》的阅读记录' }).click()
+  await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()
+})
+
+test('R5 · malformed storage recovers and unavailable storage permits in-session use', async ({ page, context }) => {
+  await page.goto(novel)
+  await page.evaluate((key) => localStorage.setItem(key, '{malformed'), storageKey)
+  await page.reload()
+  const bookmark = page.getByRole('button', { name: '收藏《雾海来信》' })
+  await bookmark.click()
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true')
+  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).bookmarks, storageKey)
+  expect(stored['letters-from-the-mist']).toEqual(expect.any(Number))
+
+  const blocked = await context.newPage()
+  await blocked.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError') } })
+  })
+  await blocked.goto(novel)
+  await expect(blocked.getByText(/浏览器暂时无法保存数据/)).toBeVisible()
+  await blocked.getByRole('button', { name: '收藏《雾海来信》' }).click()
+  await blocked.locator('.header-shelf').click()
+  await expect(blocked.getByRole('link', { name: '雾海来信', exact: true })).toBeVisible()
+  await blocked.close()
+})
+
+test('R6 · 320 px layout, keyboard focus, and reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.keyboard.press('Tab')
+  const skip = page.getByRole('link', { name: '跳到主要内容' })
+  await expect(skip).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#main-content')).toBeFocused()
+  await expect(page.locator('.cover img').first()).toHaveCSS('transition-duration', '1e-05s')
+
+  for (const route of ['/', '/discover?q=verylongkeywordwithoutspacesverylongkeywordwithoutspaces', novel, `${reader}/1`, '/shelf']) {
+    await page.goto(route)
+    const pageWidth = await page.evaluate(() => ({
+      content: document.documentElement.scrollWidth,
+      viewport: document.documentElement.clientWidth,
+    }))
+    expect(pageWidth.content, route).toBeLessThanOrEqual(pageWidth.viewport)
+  }
+})
+
+test('R6 · check common pages and reader dialog with axe', async ({ page }) => {
+  for (const route of ['/', '/discover', novel, '/shelf', `${reader}/1`]) {
+    await page.goto(route)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })), route).toEqual([])
+  }
+
+  await page.getByRole('button', { name: '阅读设置' }).click()
+  await page.getByRole('button', { name: '夜读', exact: true }).click()
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([])
+})

@@ -11,6 +11,12 @@ function viewportAnchor() {
   return Math.min(210, window.innerHeight * 0.34)
 }
 
+function paragraphBounds(paragraphs, index) {
+  const bounds = paragraphs[index].getBoundingClientRect()
+  const next = paragraphs[index + 1]
+  return { top: bounds.top, height: next ? next.getBoundingClientRect().top - bounds.top : bounds.height }
+}
+
 function measurePosition(body) {
   const range = scrollRange()
   const y = clamp(window.scrollY, 0, range)
@@ -26,7 +32,7 @@ function measurePosition(body) {
     paragraph += 1
   }
 
-  const bounds = paragraphs[paragraph].getBoundingClientRect()
+  const bounds = paragraphBounds(paragraphs, paragraph)
   return { paragraph, offset: clamp((anchor - bounds.top) / bounds.height), percent: 100 * y / range }
 }
 
@@ -41,10 +47,15 @@ function restorePosition(body, position) {
     return
   }
 
-  const paragraph = body.children[position.paragraph]
-  const bounds = paragraph.getBoundingClientRect()
-  const y = window.scrollY + bounds.top + bounds.height * position.offset - viewportAnchor()
-  window.scrollTo(0, clamp(y, 0, scrollRange()))
+  const paragraphs = body.children
+  const bounds = paragraphBounds(paragraphs, position.paragraph)
+  const range = scrollRange()
+  const beforeText = position.paragraph === 0 && position.offset === 0
+  const afterText = position.paragraph === paragraphs.length - 1 && position.offset === 1
+  const y = beforeText || afterText
+    ? range * position.percent / 100
+    : window.scrollY + bounds.top + bounds.height * position.offset - viewportAnchor()
+  window.scrollTo(0, clamp(y, 0, range))
 }
 
 export function useReaderPosition(book, chapter, body) {

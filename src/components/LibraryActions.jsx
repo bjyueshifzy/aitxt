@@ -21,7 +21,7 @@ export function BookmarkButton({ book, compact = false }) {
       onClick={() => toggleBookmark(book.id)}
     >
       <Icon size={compact ? 20 : 18} aria-hidden="true" />
-      <span>{saved ? '已收藏' : compact ? '收藏' : '加入书架'}</span>
+      <span>收藏</span>
     </button>
   )
 }
