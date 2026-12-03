@@ -2,9 +2,14 @@ import { Bookmark, BookmarkCheck, CircleAlert } from 'lucide-react'
 import { useLibrary } from '../library.jsx'
 import { chapterPath } from '../data/catalog.js'
 
-export function readingPath(book, position) {
-  const chapter = book.chapters[(position?.chapter || 1) - 1]
-  return chapterPath(book, chapter)
+export function readingAction(book, position) {
+  const chapter = book.chapters[(position?.chapter ?? 1) - 1]
+  if (position?.percent === 100) {
+    const next = book.chapters[chapter.number]
+    if (next) return { to: chapterPath(book, next), label: '读下一章' }
+    return { to: chapterPath(book, chapter), label: '回到末章' }
+  }
+  return { to: chapterPath(book, chapter), label: position ? '继续阅读' : '开始阅读' }
 }
 
 export function ChapterProgress({ position }) {

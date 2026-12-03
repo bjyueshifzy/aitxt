@@ -4,7 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BookGrid, Cover, GenreFilters, Spotlight } from './components/Discovery.jsx'
 import { chapterPath, genres, getBook, matchingBooks } from './data/catalog.js'
 import { RecentReading } from './Shelf.jsx'
-import { BookmarkButton, ChapterProgress, readingPath } from './components/LibraryActions.jsx'
+import { BookmarkButton, ChapterProgress, readingAction } from './components/LibraryActions.jsx'
 import { useLibrary } from './library.jsx'
 import { usePageTitle } from './page-title.js'
 
@@ -86,6 +86,7 @@ export function BookDetails() {
     )
   }
 
+  const action = readingAction(book, position)
   return (
     <div className="container interior-page details-page">
       <Link className="back-link" to="/discover"><ArrowLeft size={17} aria-hidden="true" />返回书库</Link>
@@ -98,7 +99,7 @@ export function BookDetails() {
           <p className="book-intro-line">{book.line}</p>
           <p className="book-intro-description">{book.description}</p>
           <div className="book-intro-actions">
-            <Link className="button button-primary" to={readingPath(book, position)}><BookOpen size={19} aria-hidden="true" />{position ? '继续阅读' : '开始阅读'}<ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className="button button-primary" to={action.to}><BookOpen size={19} aria-hidden="true" />{action.label}<ArrowRight size={16} aria-hidden="true" /></Link>
             <BookmarkButton book={book} />
           </div>
         </div>

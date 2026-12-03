@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { ArrowRight, Bookmark, BookOpen, Clock, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Cover } from './components/Discovery.jsx'
-import { readingPath } from './components/LibraryActions.jsx'
+import { readingAction } from './components/LibraryActions.jsx'
 import { OfflineReading } from './components/OfflineReading.jsx'
 import { ShelfBackup } from './components/ShelfBackup.jsx'
 import { getBook } from './data/catalog.js'
@@ -17,15 +17,16 @@ export function RecentReading() {
   const [id, position] = latest
   const book = getBook(id)
   const chapter = book.chapters[position.chapter - 1]
+  const action = readingAction(book, position)
 
   return (
     <section className="recent-reading" aria-label="最近阅读">
       <div className="heading-icon"><Clock size={20} aria-hidden="true" /></div>
       <div>
         <h2>接着读<span className="recent-title">{book.title}</span></h2>
-        <p>第 {chapter.number} 章 · {chapter.title} · {Math.round(position.percent)}%</p>
+        <p>第 {chapter.number} 章 · {chapter.title} · {Math.floor(position.percent)}%</p>
       </div>
-      <Link className="text-link" to={readingPath(book, position)}>继续阅读<ArrowRight size={17} aria-hidden="true" /></Link>
+      <Link className="text-link" to={action.to}>{action.label}<ArrowRight size={17} aria-hidden="true" /></Link>
     </section>
   )
 }
@@ -33,7 +34,8 @@ export function RecentReading() {
 function ShelfRow({ book, position, isHistory, onRemove }) {
   const { removeHistory, setBookmark } = useLibrary()
   const chapter = position && book.chapters[position.chapter - 1]
-  const percentage = position && Math.round(position.percent)
+  const percentage = position && Math.floor(position.percent)
+  const action = readingAction(book, position)
   const removeLabel = isHistory ? `移除《${book.title}》的阅读记录` : `取消收藏《${book.title}》`
 
   function removeRecord() {
@@ -56,7 +58,7 @@ function ShelfRow({ book, position, isHistory, onRemove }) {
         )}
       </div>
       <div className="shelf-actions">
-        <Link className="button button-primary" to={readingPath(book, position)}><BookOpen size={17} aria-hidden="true" />{position ? '继续阅读' : '开始阅读'}</Link>
+        <Link className="button button-primary" to={action.to}><BookOpen size={17} aria-hidden="true" />{action.label}</Link>
         <button
           className={isHistory ? 'icon-button' : 'button button-secondary'}
           type="button"

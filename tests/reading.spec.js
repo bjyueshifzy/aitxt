@@ -353,3 +353,38 @@ test('R9 · a delayed scroll save cannot restore history cleared from another ta
   await page.reload()
   await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()
 })
+
+test('R13 · offer the next chapter from every resume entry after reaching the end', async ({ page }) => {
+  async function reachEnd(number) {
+    await page.goto(`${reader}/${number}`)
+    await expect(page.locator('.reader-text p').first()).toBeVisible()
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).value.percent, `juanjian.library.v3.positions.letters-from-the-mist.${number}`)).toBe(100)
+  }
+
+  await page.goto(novel)
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ revision: Date.now(), value: { updatedAt: Date.now(), percent: 99.7 } })), positionKey)
+  await page.reload()
+  await expect(page.getByRole('link', { name: '继续阅读' })).toHaveAttribute('href', `${reader}/1`)
+
+  await reachEnd(1)
+  await page.goto(novel)
+  await expect(page.getByRole('link', { name: '读下一章' })).toHaveAttribute('href', `${reader}/2`)
+  await expect(page.getByRole('link', { name: /海雾起时.*读到章末/ })).toHaveAttribute('href', `${reader}/1`)
+  await page.getByRole('button', { name: '收藏《雾海来信》' }).click()
+
+  for (const path of ['/shelf', '/shelf?view=history']) {
+    await page.goto(path)
+    await expect(page.getByRole('link', { name: '读下一章' })).toHaveAttribute('href', `${reader}/2`)
+  }
+
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: '精选推荐' }).getByRole('link', { name: '读下一章' })).toHaveAttribute('href', `${reader}/2`)
+  await page.getByRole('region', { name: '最近阅读' }).getByRole('link', { name: '读下一章' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('没有落款的人')
+  await expect(page.locator('.reader-toolbar progress')).toHaveJSProperty('value', 0)
+
+  await reachEnd(3)
+  await page.goto(novel)
+  await expect(page.getByRole('link', { name: '回到末章' })).toHaveAttribute('href', `${reader}/3`)
+})

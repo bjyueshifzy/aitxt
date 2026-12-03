@@ -38,4 +38,6 @@ npm test
 - [Git 分支规范](docs/git-workflow.md)
 - [第 2 轮验收与复盘](docs/acceptance-02.md)
 - [离线增量验收](docs/acceptance-03.md)
+- [夜间迭代计划](docs/iteration-03.md)
+- [章末续读验收](docs/acceptance-04.md)
 - [首轮计划](docs/iteration-01.md) · [首轮验收与交付记录](docs/acceptance-01.md)
