@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process'
+import { readFile, writeFile } from 'node:fs/promises'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { books } from '../src/data/catalog.js'
@@ -9,6 +11,18 @@ const draftPath = (number) => `${workPath}/chapters/${number}/draft`
 const titleInput = (page) => page.getByRole('textbox', { name: '章标题' })
 const bodyInput = (page) => page.getByRole('textbox', { name: '章节正文' })
 const save = (page) => page.getByRole('button', { name: '保存本地草稿' })
+const downloadRevision = (page) => page.getByRole('button', { name: '下载章节修订' })
+const draftKey = `juanjian.admin.drafts.v1.${work.id}.${chapter.number}`
+
+async function saveRevisionFile(page, path) {
+  const [download] = await Promise.all([page.waitForEvent('download'), downloadRevision(page).press('Enter')])
+  expect(download.suggestedFilename()).toBe(`卷间修订-${work.id}-${chapter.number}.json`)
+  await download.saveAs(path)
+}
+
+function reviewRevision(path) {
+  return spawnSync(process.execPath, ['build/review-chapter-revision.js', path], { encoding: 'utf8' })
+}
 
 test('R31 · validate, preview and reopen a local draft while the published chapter stays intact', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 })
@@ -124,4 +138,106 @@ test('R32 · compare the published and current draft text without losing edits',
   await compare.click()
   const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(audit.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([])
+})
+
+test('R33 · hand off a saved chapter revision and review it without publishing', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto(draftPath(chapter.number))
+  await expect(downloadRevision(page)).toBeDisabled()
+  await titleInput(page).fill('  交接标题  ')
+  await bodyInput(page).fill('船驶入雾中。\n\n\n修订的第二段。')
+  await expect(downloadRevision(page)).toBeDisabled()
+  await save(page).click()
+  await expect(downloadRevision(page)).toBeEnabled()
+  await titleInput(page).fill('尚未保存的标题')
+  await expect(downloadRevision(page)).toBeDisabled()
+  await page.reload()
+  await expect(downloadRevision(page)).toBeEnabled()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+
+  const path = testInfo.outputPath('revision.json')
+  await saveRevisionFile(page, path)
+  const file = await readFile(path, 'utf8')
+  const revision = JSON.parse(file)
+  expect(revision).toEqual({
+    format: 'juanjian-chapter-revision',
+    version: 1,
+    bookId: work.id,
+    chapterNumber: chapter.number,
+    base: { title: chapter.title, paragraphs: chapter.paragraphs },
+    draft: { title: '交接标题', paragraphs: ['船驶入雾中。', '修订的第二段。'] },
+  })
+  const review = reviewRevision(path)
+  expect(review.status).toBe(0)
+  expect(review.stdout).toContain(`《${work.title}》第 ${chapter.number} 章`)
+  expect(review.stdout).toContain('标题有改动，正文有改动。')
+  expect(review.stdout).toContain('+ "交接标题"')
+  expect(review.stdout).toContain('+ "修订的第二段。"')
+  expect(await readFile(path, 'utf8')).toBe(file)
+
+  const invalidPath = testInfo.outputPath('invalid-revision.json')
+  for (const [payload, message] of [
+    ['{', '有效的 JSON'],
+    [JSON.stringify({ ...revision, version: 2 }), '格式版本'],
+    [JSON.stringify({ ...revision, draft: { ...revision.draft, paragraphs: [' '] } }), '缺少章标题或有效段落'],
+    [JSON.stringify({ ...revision, chapterNumber: 999 }), '当前目录找不到'],
+    [JSON.stringify({ ...revision, base: { ...revision.base, title: '旧的原文标题' } }), '与当前仓库版本不同'],
+  ]) {
+    await writeFile(invalidPath, payload)
+    const failure = reviewRevision(invalidPath)
+    expect(failure.status).toBe(1)
+    expect(failure.stderr).toContain(message)
+  }
+
+  await page.getByRole('link', { name: '查看已发布章节' }).click()
+  await expect(page.getByRole('heading', { name: chapter.title, level: 1 })).toBeVisible()
+  await expect(page.locator('.reader-text p')).toHaveText(chapter.paragraphs)
+})
+
+test('R33 · require an explicit baseline review for a legacy draft', async ({ page }, testInfo) => {
+  await page.goto(draftPath(chapter.number))
+  await page.evaluate(({ key, draft }) => localStorage.setItem(key, JSON.stringify(draft)), {
+    key: draftKey,
+    draft: { title: '旧浏览器草稿', body: '继续保留的正文。' },
+  })
+  await page.reload()
+  await expect(titleInput(page)).toHaveValue('旧浏览器草稿')
+  await expect(downloadRevision(page)).toBeDisabled()
+  await save(page).click()
+  await expect(downloadRevision(page)).toBeDisabled()
+  await page.getByRole('button', { name: '对照已发布' }).click()
+  await page.getByRole('button', { name: '确认当前原文为基线' }).press('Enter')
+  await expect(page.getByRole('button', { name: '编辑与预览' })).toBeFocused()
+  await expect(downloadRevision(page)).toBeEnabled()
+  await page.reload()
+  const path = testInfo.outputPath('legacy.json')
+  await saveRevisionFile(page, path)
+  expect(reviewRevision(path).status).toBe(0)
+  expect(JSON.parse(await readFile(path, 'utf8')).draft.title).toBe('旧浏览器草稿')
+})
+
+test('R33 · retain the original baseline when editing a stale draft', async ({ page }, testInfo) => {
+  await page.goto(draftPath(chapter.number))
+  await page.evaluate(({ key, draft }) => localStorage.setItem(key, JSON.stringify(draft)), {
+    key: draftKey,
+    draft: { title: '上一版本写的草稿', body: '修订正文。', base: { title: chapter.title, paragraphs: ['上一版本的原文。'] } },
+  })
+  await page.reload()
+  await expect(page.getByText('已发布原文有更新。', { exact: false })).toBeVisible()
+  await titleInput(page).fill('本次继续编辑的标题')
+  await save(page).click()
+  const path = testInfo.outputPath('stale.json')
+  await saveRevisionFile(page, path)
+  const review = reviewRevision(path)
+  expect(review.status).toBe(1)
+  expect(review.stderr).toContain('与当前仓库版本不同')
+  expect(JSON.parse(await readFile(path, 'utf8')).base.paragraphs).toEqual(['上一版本的原文。'])
+
+  await page.evaluate((key) => {
+    const draft = JSON.parse(localStorage.getItem(key))
+    localStorage.setItem(key, JSON.stringify({ ...draft, title: '其他页面的新标题' }))
+  }, draftKey)
+  await downloadRevision(page).click()
+  await expect(page.getByRole('alert')).toContainText('本地草稿已在其他页面更新')
+  await expect(titleInput(page)).toHaveValue('本次继续编辑的标题')
 })

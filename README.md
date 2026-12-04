@@ -37,6 +37,16 @@ GitHub Actions 在预装浏览器和系统依赖的官方 Playwright 镜像中�
 - HTTPS 或 localhost 上的生产构建提供「离线阅读」。在书架下载离线版后，可以断网打开作品与章节。移除离线版可释放内容缓存，阅读记录仍保存在浏览器。
 - 开发、测试和发布由 `develop`、`test`、`main` 分支依次承接。功能和修复分支在本地合并后清理。
 
+## 审阅章节修订
+
+在管理端打开已有章节，保存草稿后选择「下载章节修订」。旧草稿可在「对照已发布」核对并确认原文版本，再下载交接。维护者在仓库检出中运行以下命令，核对目标章节和基线并查看改动。
+
+```sh
+npm run review:chapter -- ./卷间修订-letters-from-the-mist-1.json
+```
+
+如果原文已更新，请编辑核对新版原文后再次交接。校验通过的修订可继续走仓库评审和发布流程。
+
 ## 项目资料
 
 - [第 2 轮立项、头脑风暴与计划](docs/iteration-02.md)
@@ -57,4 +67,5 @@ GitHub Actions 在预装浏览器和系统依赖的官方 Playwright 镜像中�
 - [管理端章节核对验收](docs/acceptance-12.md)
 - [本地章节草稿验收](docs/acceptance-13.md)
 - [章节草稿对照验收](docs/acceptance-14.md)
+- [第 6 轮章节修订交接计划](docs/iteration-06.md) · [验收记录](docs/acceptance-15.md)
 - [首轮计划](docs/iteration-01.md) · [首轮验收与交付记录](docs/acceptance-01.md)

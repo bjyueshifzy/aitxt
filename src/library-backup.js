@@ -1,4 +1,5 @@
 import { getBook } from './data/catalog.js'
+import { downloadJson } from './download-json.js'
 import { bookmarkRecord, defaultPreferences, paragraphBookmarkRecord, positionRecord, preferenceRecord, validPreference } from './library-storage.js'
 import { parseParagraphBookmarkId, readParagraphBookmark } from './paragraph-bookmarks.js'
 
@@ -16,15 +17,7 @@ function invalidBackup() {
 
 export function downloadBackup({ bookmarks, paragraphBookmarks, positions, preferences }) {
   const createdAt = new Date().toISOString()
-  const payload = JSON.stringify({ format, version, createdAt, bookmarks, paragraphBookmarks, positions, preferences }, null, 2)
-  const url = URL.createObjectURL(new Blob([payload], { type: 'application/json;charset=utf-8' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `卷间书架-${createdAt.slice(0, 10)}.json`
-  document.body.append(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadJson(`卷间书架-${createdAt.slice(0, 10)}.json`, { format, version, createdAt, bookmarks, paragraphBookmarks, positions, preferences })
 }
 
 export async function readBackup(file) {

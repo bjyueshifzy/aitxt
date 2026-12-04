@@ -46,6 +46,7 @@
 .admin-draft-form [aria-invalid="true"] { border-color: #9c3732; }
 .admin-draft-error { color: #852b25; font-size: 13px; line-height: 1.55; }
 .admin-draft-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.admin-draft-actions .button:disabled { color: var(--muted); background: #f3f6f1; border-color: #dce5dc; cursor: default; }
 .admin-draft-preview { --reader-font-size: 20px; --reader-line-height: 1.95; }
 .admin-preview-heading { margin: 16px 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .admin-preview-title { margin-block: 6px; color: var(--green-dark); font: 800 28px/1.35 var(--serif); overflow-wrap: anywhere; }

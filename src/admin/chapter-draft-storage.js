@@ -1,3 +1,5 @@
+import { isChapterText } from './chapter-text.js'
+
 const prefix = 'juanjian.admin.drafts.v1.'
 
 export function readChapterDraft(id, number) {
@@ -7,13 +9,14 @@ export function readChapterDraft(id, number) {
   if (typeof draft?.title !== 'string' || !draft.title.trim() || typeof draft.body !== 'string' || !draft.body.trim()) {
     throw new Error('Invalid chapter draft')
   }
-  return { title: draft.title, body: draft.body, snapshot }
+  const base = isChapterText(draft.base) ? draft.base : null
+  return { title: draft.title, body: draft.body, base, snapshot }
 }
 
-export function saveChapterDraft(id, number, expectedSnapshot, { title, body }) {
+export function saveChapterDraft(id, number, expectedSnapshot, { title, body, base }) {
   const key = `${prefix}${id}.${number}`
   if (localStorage.getItem(key) !== expectedSnapshot) return null
-  const snapshot = JSON.stringify({ title, body })
+  const snapshot = JSON.stringify({ title, body, base })
   localStorage.setItem(key, snapshot)
-  return { title, body, snapshot }
+  return { title, body, base, snapshot }
 }

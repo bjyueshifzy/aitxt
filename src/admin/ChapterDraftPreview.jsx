@@ -1,6 +1,4 @@
-export function previewParagraphs(body) {
-  return body.split(/\r?\n[ \t]*\r?\n/).map((paragraph) => paragraph.trim()).filter(Boolean)
-}
+import { chapterChanges, previewParagraphs } from './chapter-text.js'
 
 function ReadingSample({ chapter, title, paragraphs, heading: Title = 'h3' }) {
   return (
@@ -25,9 +23,8 @@ export function ChapterDraftPreview({ chapter, title, paragraphs }) {
 }
 
 export function ChapterComparison({ chapter, title, paragraphs, hasUnsavedChanges }) {
-  const published = previewParagraphs(chapter.body)
-  const titleChanged = title.trim() !== chapter.title.trim()
-  const bodyChanged = published.length !== paragraphs.length || published.some((paragraph, index) => paragraph !== paragraphs[index])
+  const published = { title: chapter.title.trim(), paragraphs: previewParagraphs(chapter.body) }
+  const { title: titleChanged, body: bodyChanged } = chapterChanges(published, { title: title.trim(), paragraphs })
 
   return (
     <section aria-labelledby="chapter-comparison-heading">
@@ -39,7 +36,7 @@ export function ChapterComparison({ chapter, title, paragraphs, hasUnsavedChange
       <div className="admin-draft-grid">
         <section className="admin-draft-panel admin-draft-preview" aria-labelledby="comparison-published">
           <h3 id="comparison-published">已发布章节</h3>
-          <ReadingSample chapter={chapter} title={chapter.title} paragraphs={published} heading="h4" />
+          <ReadingSample chapter={chapter} title={chapter.title} paragraphs={published.paragraphs} heading="h4" />
         </section>
         <section className="admin-draft-panel admin-draft-preview" aria-labelledby="comparison-draft">
           <h3 id="comparison-draft">当前草稿</h3>
