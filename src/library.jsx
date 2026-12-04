@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { planRestore } from './library-backup.js'
-import { addRecords, bookmarkRecord, clearHistoryRecord, isLibraryStorageEvent, libraryData, paragraphBookmarkRecord, persistRecords, positionRecord, preferenceRecord, readLibrary } from './library-storage.js'
+import { addRecords, bookmarkRecord, clearHistoryRecord, isLibraryStorageEvent, libraryData, paragraphBookmarkRecord, persistRecords, positionRecord, preferenceRecord, readLaterRecord, readLibrary } from './library-storage.js'
 import { readParagraphBookmark } from './paragraph-bookmarks.js'
+import { localBooksKey } from './local-books.js'
 
 const LibraryContext = createContext(null)
 
@@ -43,8 +44,12 @@ export function LibraryProvider({ children }) {
     }
 
     window.addEventListener('storage', sync)
+    window.addEventListener(localBooksKey, refresh)
     refresh()
-    return () => window.removeEventListener('storage', sync)
+    return () => {
+      window.removeEventListener('storage', sync)
+      window.removeEventListener(localBooksKey, refresh)
+    }
   }, [updateState])
 
   const savePosition = useCallback((bookId, chapter, position) => {
@@ -61,6 +66,10 @@ export function LibraryProvider({ children }) {
 
   function setBookmark(bookId, saved) {
     writeRecords({ [bookmarkRecord(bookId)]: saved ? Date.now() : null })
+  }
+
+  function setReadLater(bookId, saved) {
+    writeRecords({ [readLaterRecord(bookId)]: saved ? Date.now() : null })
   }
 
   function addParagraphBookmark(id, value) {
@@ -97,7 +106,7 @@ export function LibraryProvider({ children }) {
     }
   }
 
-  const value = { ...libraryData(state), storageAvailable: state.storageAvailable, savePosition, setBookmark, addParagraphBookmark, removeParagraphBookmark, removeHistory, changePreferences, restoreBackup }
+  const value = { ...libraryData(state), storageAvailable: state.storageAvailable, savePosition, setBookmark, setReadLater, addParagraphBookmark, removeParagraphBookmark, removeHistory, changePreferences, restoreBackup }
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>
 }
 

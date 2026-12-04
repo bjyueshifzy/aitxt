@@ -1,4 +1,4 @@
-import { Bookmark, BookmarkCheck, CircleAlert } from 'lucide-react'
+import { Bookmark, BookmarkCheck, CircleAlert, ListPlus } from 'lucide-react'
 import { useLibrary } from '../library.jsx'
 import { chapterPath } from '../data/catalog.js'
 
@@ -33,6 +33,16 @@ export function BookmarkButton({ book, compact = false }) {
     >
       <Icon size={compact ? 20 : 18} aria-hidden="true" />
       <span>收藏</span>
+    </button>
+  )
+}
+
+export function ReadLaterButton({ book }) {
+  const { readLater, setReadLater } = useLibrary()
+  const queued = Object.hasOwn(readLater, book.id)
+  return (
+    <button className="button button-secondary" type="button" aria-pressed={queued} onClick={() => setReadLater(book.id, !queued)}>
+      <ListPlus size={18} aria-hidden="true" /><span>{queued ? '已加入待读' : '加入待读'}</span>
     </button>
   )
 }

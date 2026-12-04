@@ -1,4 +1,5 @@
-import { books } from './data/catalog.js'
+import { readableBooks } from './data/catalog.js'
+import { localBooksKey } from './local-books.js'
 import { parseParagraphBookmarkId, readParagraphBookmark } from './paragraph-bookmarks.js'
 
 const legacyKey = 'juanjian.library.v1'
@@ -21,20 +22,13 @@ export const lineSpacings = [
 export const defaultPreferences = { fontSize: 20, theme: 'paper', lineSpacing: 'standard' }
 
 export const bookmarkRecord = (bookId) => `bookmarks.${bookId}`
+export const readLaterRecord = (bookId) => `readLater.${bookId}`
 export const paragraphBookmarkRecord = (id) => `${paragraphBookmarkPrefix}${id}`
 export const positionRecord = (bookId, chapter) => `positions.${bookId}.${chapter}`
 export const clearHistoryRecord = (bookId) => `cleared.${bookId}`
 export const preferenceRecord = (name) => `preferences.${name}`
 
 const preferenceNames = Object.keys(defaultPreferences)
-const recordNames = [
-  ...books.flatMap((book) => [
-    bookmarkRecord(book.id),
-    clearHistoryRecord(book.id),
-    ...book.chapters.map(({ number }) => positionRecord(book.id, number)),
-  ]),
-  ...preferenceNames.map(preferenceRecord),
-]
 
 export function clamp(value, min = 0, max = 1) {
   return Math.min(max, Math.max(min, value))
@@ -70,7 +64,7 @@ function parse(raw) {
   }
 }
 
-function readPrevious(storage) {
+function readPrevious(storage, books) {
   const legacy = objectOrEmpty(parse(storage.getItem(legacyKey)))
   const records = {}
 
@@ -103,10 +97,19 @@ function recordOrNull(value) {
 
 function readStorage() {
   const storage = localStorage
-  const records = readPrevious(storage)
+  const books = readableBooks()
+  const records = readPrevious(storage, books)
   const keys = Object.keys(storage)
   const batches = keys.filter((key) => key.startsWith(batchPrefix)).sort().map((key) => [key, objectOrEmpty(parse(storage.getItem(key)))])
-  const names = new Set(recordNames)
+  const names = new Set([
+    ...books.flatMap((book) => [
+      bookmarkRecord(book.id),
+      readLaterRecord(book.id),
+      clearHistoryRecord(book.id),
+      ...book.chapters.map(({ number }) => positionRecord(book.id, number)),
+    ]),
+    ...preferenceNames.map(preferenceRecord),
+  ])
 
   function addParagraphBookmarkName(name) {
     if (name.startsWith(paragraphBookmarkPrefix) && parseParagraphBookmarkId(name.slice(paragraphBookmarkPrefix.length))) names.add(name)
@@ -139,19 +142,24 @@ export function readLibrary() {
 }
 
 export function isLibraryStorageEvent(key) {
-  return key === null || key === legacyKey || key.startsWith(prefix) || key.startsWith(previousPrefix)
+  return key === null || key === localBooksKey || key === legacyKey || key.startsWith(prefix) || key.startsWith(previousPrefix)
 }
 
 export function libraryData({ records }) {
   const bookmarks = {}
+  const readLater = {}
   const paragraphBookmarks = {}
   const history = {}
   const positions = {}
   const preferences = { ...defaultPreferences }
+  const books = readableBooks()
+  const bookIds = new Set(books.map(({ id }) => id))
 
   for (const book of books) {
     const bookmark = records[bookmarkRecord(book.id)]?.value
     if (Number.isFinite(bookmark)) bookmarks[book.id] = bookmark
+    const later = records[readLaterRecord(book.id)]?.value
+    if (Number.isFinite(later)) readLater[book.id] = later
 
     const clearedAt = records[clearHistoryRecord(book.id)]?.revision ?? -1
     let latestRevision = -1
@@ -178,11 +186,14 @@ export function libraryData({ records }) {
 
   for (const [name, { value }] of Object.entries(records)) {
     if (!name.startsWith(paragraphBookmarkPrefix)) continue
+    const id = name.slice(paragraphBookmarkPrefix.length)
+    const target = parseParagraphBookmarkId(id)
+    if (target?.bookId.startsWith('local-') && !bookIds.has(target.bookId)) continue
     const bookmark = readParagraphBookmark(value)
-    if (bookmark) paragraphBookmarks[name.slice(paragraphBookmarkPrefix.length)] = bookmark
+    if (bookmark) paragraphBookmarks[id] = bookmark
   }
 
-  return { bookmarks, paragraphBookmarks, history, positions, preferences }
+  return { bookmarks, readLater, paragraphBookmarks, history, positions, preferences }
 }
 
 export function addRecords(state, changes) {

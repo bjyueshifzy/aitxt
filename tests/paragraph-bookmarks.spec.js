@@ -103,7 +103,7 @@ test('R23–R24 · delete across tabs and restore only paragraph bookmarks witho
   try {
     const destination = await destinationContext.newPage()
     await destination.goto(marks)
-    const input = destination.locator('input[type="file"]')
+    const input = destination.getByRole('region', { name: '书架备份' }).locator('input[type="file"]')
     const upload = { name: download.suggestedFilename(), mimeType: 'application/json', buffer }
     await input.setInputFiles(upload)
     const dialog = destination.getByRole('dialog', { name: '恢复书架备份' })

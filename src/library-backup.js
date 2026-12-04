@@ -1,6 +1,6 @@
 import { getBook } from './data/catalog.js'
 import { downloadJson } from './download-json.js'
-import { bookmarkRecord, defaultPreferences, paragraphBookmarkRecord, positionRecord, preferenceRecord, validPreference } from './library-storage.js'
+import { bookmarkRecord, defaultPreferences, paragraphBookmarkRecord, positionRecord, preferenceRecord, readLaterRecord, validPreference } from './library-storage.js'
 import { parseParagraphBookmarkId, readParagraphBookmark } from './paragraph-bookmarks.js'
 
 const format = 'juanjian-library'
@@ -15,9 +15,9 @@ function invalidBackup() {
   return new Error('备份内容不完整或已损坏。请选择卷间导出的 JSON 文件。')
 }
 
-export function downloadBackup({ bookmarks, paragraphBookmarks, positions, preferences }) {
+export function downloadBackup({ bookmarks, readLater, paragraphBookmarks, positions, preferences }) {
   const createdAt = new Date().toISOString()
-  downloadJson(`卷间书架-${createdAt.slice(0, 10)}.json`, { format, version, createdAt, bookmarks, paragraphBookmarks, positions, preferences })
+  downloadJson(`卷间书架-${createdAt.slice(0, 10)}.json`, { format, version, createdAt, bookmarks, readLater, paragraphBookmarks, positions, preferences })
 }
 
 export async function readBackup(file) {
@@ -34,8 +34,10 @@ export async function readBackup(file) {
   if (data.version !== 1 && data.version !== version) throw new Error('此备份格式版本暂不受支持。')
   if (!isObject(data.bookmarks) || !isObject(data.positions) || !isObject(data.preferences)) throw invalidBackup()
   if (data.version === version && !isObject(data.paragraphBookmarks)) throw invalidBackup()
+  if (Object.hasOwn(data, 'readLater') && !isObject(data.readLater)) throw invalidBackup()
 
   const bookmarks = {}
+  const readLater = {}
   const paragraphBookmarks = {}
   const positions = {}
   const preferences = {}
@@ -45,6 +47,11 @@ export async function readBackup(file) {
     if (!Number.isFinite(savedAt)) throw invalidBackup()
     if (!getBook(id)) skipped += 1
     else bookmarks[id] = savedAt
+  }
+  for (const [id, savedAt] of Object.entries(data.readLater ?? {})) {
+    if (!Number.isFinite(savedAt)) throw invalidBackup()
+    if (!getBook(id)) skipped += 1
+    else readLater[id] = Math.min(savedAt, Date.now())
   }
 
   if (data.version === version) {
@@ -82,23 +89,31 @@ export async function readBackup(file) {
     preferences[name] = value
   }
 
-  return { bookmarks, paragraphBookmarks, positions, preferences, skipped }
+  return { bookmarks, readLater, paragraphBookmarks, positions, preferences, skipped }
 }
 
 export function planRestore(current, backup, {
   restoreBookmarks = true,
+  restoreReadLater = true,
   restoreParagraphBookmarks = true,
   restorePositions = true,
   restorePreferences = true,
 } = {}) {
   const changes = {}
-  const counts = { bookmarks: 0, paragraphBookmarks: 0, positions: 0, preferences: 0 }
+  const counts = { bookmarks: 0, readLater: 0, paragraphBookmarks: 0, positions: 0, preferences: 0 }
 
   if (restoreBookmarks) {
     for (const [id, savedAt] of Object.entries(backup.bookmarks)) {
       if (Object.hasOwn(current.bookmarks, id)) continue
       changes[bookmarkRecord(id)] = savedAt
       counts.bookmarks += 1
+    }
+  }
+  if (restoreReadLater) {
+    for (const [id, savedAt] of Object.entries(backup.readLater ?? {})) {
+      if (Object.hasOwn(current.readLater, id)) continue
+      changes[readLaterRecord(id)] = savedAt
+      counts.readLater += 1
     }
   }
 

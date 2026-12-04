@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Compass, Search } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { BookGrid, Cover, GenreFilters, Spotlight } from './components/Discovery.jsx'
-import { chapterPath, genres, getBook, matchingBooks } from './data/catalog.js'
+import { BookSearch } from './components/BookSearch.jsx'
+import { chapterPath, genres, getBook, lengthLabel, matchingBooks } from './data/catalog.js'
+import { featuredCollection } from './data/collections.js'
 import { RecentReading } from './Shelf.jsx'
-import { BookmarkButton, ChapterProgress, readingAction } from './components/LibraryActions.jsx'
+import { BookmarkButton, ChapterProgress, ReadLaterButton, readingAction } from './components/LibraryActions.jsx'
 import { useLibrary } from './library.jsx'
 import { usePageTitle } from './page-title.js'
 
@@ -27,6 +29,13 @@ export function Home() {
         <p className="sr-only" role="status">{genre || '全部题材'}，共 {items.length} 部作品</p>
         <BookGrid items={items} />
       </section>
+      <section className="featured-collection" aria-labelledby="featured-collection-title">
+        <div>
+          <h2 id="featured-collection-title">{featuredCollection.title}</h2>
+          <p>{featuredCollection.description}</p>
+        </div>
+        <Link className="button button-secondary" to={`/discover?collection=${featuredCollection.id}`}>浏览主题选集<ArrowRight size={16} aria-hidden="true" /></Link>
+      </section>
     </div>
   )
 }
@@ -37,7 +46,10 @@ export function Discover() {
   const query = params.get('q') || ''
   const requestedGenre = params.get('genre')
   const genre = genres.includes(requestedGenre) ? requestedGenre : ''
-  const items = matchingBooks({ genre, query })
+  const collection = params.get('collection') === featuredCollection.id ? featuredCollection : null
+  const items = matchingBooks({ genre, query }).filter((book) => !collection || Object.hasOwn(collection.notes, book.id))
+  const clearedSearch = new URLSearchParams(params)
+  clearedSearch.delete('q')
 
   function changeGenre(value) {
     const next = new URLSearchParams(params)
@@ -49,15 +61,16 @@ export function Discover() {
   return (
     <div className="container interior-page">
       <header className="page-heading">
-        <h1>书库</h1>
-        <p>按题材浏览，或搜索你想读的作品。</p>
+        <h1>{collection?.title ?? '书库'}</h1>
+        <p>{collection?.description ?? '按题材浏览，或搜索你想读的作品。'}</p>
+        {collection && <Link className="text-link" to="/discover">查看完整书库<ArrowRight size={16} aria-hidden="true" /></Link>}
       </header>
       <GenreFilters current={genre} onChange={changeGenre} />
       <div className="result-summary">
         <p role="status">{query.trim() && <strong>“{query.trim()}” </strong>}共 {items.length} 部作品</p>
-        {query.trim() && <Link className="text-link" to={genre ? `/discover?genre=${encodeURIComponent(genre)}` : '/discover'}>清除搜索</Link>}
+        {query.trim() && <Link className="text-link" to={{ pathname: '/discover', search: clearedSearch.toString() }}>清除搜索</Link>}
       </div>
-      {items.length > 0 ? <section aria-label="作品列表"><h2 className="sr-only">作品列表</h2><BookGrid items={items} /></section> : (
+      {items.length > 0 ? <section aria-label="作品列表"><h2 className="sr-only">作品列表</h2><BookGrid items={items} notes={collection?.notes} /></section> : (
         <div className="empty-state">
           <div className="empty-icon"><Search size={25} aria-hidden="true" /></div>
           <h2>没有找到相关作品</h2>
@@ -70,7 +83,9 @@ export function Discover() {
 }
 
 export function BookDetails() {
-  const { bookId } = useParams()
+  const { bookId: routeId } = useParams()
+  const [params] = useSearchParams()
+  const bookId = routeId === 'local' ? params.get('book') : routeId
   const book = getBook(bookId)
   const { history, positions } = useLibrary()
   const position = history[bookId]
@@ -89,18 +104,19 @@ export function BookDetails() {
   const action = readingAction(book, position)
   return (
     <div className="container interior-page details-page">
-      <Link className="back-link" to="/discover"><ArrowLeft size={17} aria-hidden="true" />返回书库</Link>
+      <Link className="back-link" to={routeId === 'local' ? '/shelf' : '/discover'}><ArrowLeft size={17} aria-hidden="true" />{routeId === 'local' ? '返回书架' : '返回书库'}</Link>
       <section className="book-overview" aria-labelledby="book-title">
         <Cover book={book} eager />
         <div className="book-intro">
           <div className="book-intro-tags"><span className="genre-tag">{book.setting}</span><span>{book.status}</span></div>
           <h1 id="book-title">{book.title}</h1>
-          <p className="book-intro-author">{book.author} 著<span aria-hidden="true">·</span>共 {book.chapters.length} 章<span aria-hidden="true">·</span>{book.characterCount.toLocaleString('zh-CN')} 字</p>
-          <p className="book-intro-line">{book.line}</p>
+          <p className="book-intro-author">{book.author ? `${book.author} 著` : '作者未注明'}<span aria-hidden="true">·</span>共 {book.chapters.length} 章<span aria-hidden="true">·</span>{lengthLabel(book.characterCount)}</p>
+          {book.line && <p className="book-intro-line">{book.line}</p>}
           <p className="book-intro-description">{book.description}</p>
           <div className="book-intro-actions">
             <Link className="button button-primary" to={action.to}><BookOpen size={19} aria-hidden="true" />{action.label}<ArrowRight size={16} aria-hidden="true" /></Link>
             <BookmarkButton book={book} />
+            <ReadLaterButton book={book} />
           </div>
         </div>
       </section>
@@ -109,6 +125,7 @@ export function BookDetails() {
           <div className="heading-icon"><BookOpen size={21} aria-hidden="true" /></div>
           <h2 id="chapters-title">章节目录</h2>
           <span className="chapter-count">共 {book.chapters.length} 章</span>
+          <BookSearch key={book.id} book={book} />
         </div>
         <ol className="chapter-list">
           {book.chapters.map((chapter) => (
@@ -116,7 +133,10 @@ export function BookDetails() {
               <Link to={chapterPath(book, chapter)}>
                 <span className="chapter-number">第 {chapter.number} 章</span>
                 <span className="chapter-title">{chapter.title}</span>
-                <ChapterProgress position={positions[book.id]?.[chapter.number]} />
+                <span className="chapter-details">
+                  <span className="chapter-length">{lengthLabel(chapter.characterCount)}</span>
+                  <ChapterProgress position={positions[book.id]?.[chapter.number]} />
+                </span>
                 <ChevronRight size={18} aria-hidden="true" />
               </Link>
             </li>

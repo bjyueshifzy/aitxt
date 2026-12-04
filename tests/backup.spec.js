@@ -8,6 +8,7 @@ const orbit = 'the-last-orbit'
 const chapter = (id, number) => `/read/${id}/${number}`
 const backupDialog = (page) => page.getByRole('dialog', { name: '恢复书架备份' })
 const backupStatus = (page) => page.getByRole('region', { name: '书架备份' }).getByRole('status')
+const backupInput = (page) => page.getByRole('region', { name: '书架备份' }).locator('input[type="file"]')
 
 function backupFile(data = {}) {
   return {
@@ -105,7 +106,7 @@ test('R10 · show a keyboard-accessible preview and keep newer progress when mer
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('button', { name: '恢复备份', exact: true })).toBeFocused()
   await expect(page.locator('.shelf-row')).toHaveCount(1)
-  await page.locator('input[type="file"]').setInputFiles(file)
+  await backupInput(page).setInputFiles(file)
   await dialog.getByRole('button', { name: '确认恢复' }).click()
   await expect(page.locator('.shelf-row')).toHaveCount(2)
   await page.goto(`/book/${mist}`)
@@ -132,7 +133,7 @@ test('R16 · keep the device reading settings when restoring books and progress'
     bookmarks: { [river]: 100 },
     positions: { [river]: { 2: { chapter: 2, paragraph: 2, offset: 0.5, percent: 30, updatedAt: 200 } } },
   })
-  const input = page.locator('input[type="file"]')
+  const input = backupInput(page)
   await input.setInputFiles(file)
   const dialog = backupDialog(page)
   const option = dialog.getByRole('checkbox', { name: /使用备份中的阅读设置/ })
@@ -165,7 +166,7 @@ test('R16 · keep the device reading settings when restoring books and progress'
 
 test('R18 · restore only the selected library categories', async ({ page }) => {
   await page.goto('/shelf')
-  const input = page.locator('input[type="file"]')
+  const input = backupInput(page)
   const dialog = backupDialog(page)
   const bookmarks = dialog.getByRole('checkbox', { name: '恢复收藏' })
   const positions = dialog.getByRole('checkbox', { name: '恢复章节进度' })
@@ -216,7 +217,7 @@ test('R10 · invalid files and a rejected storage write leave the library intact
   await page.getByRole('button', { name: '收藏《雾海来信》' }).click()
   await page.goto('/shelf')
 
-  const input = page.locator('input[type="file"]')
+  const input = backupInput(page)
   await input.setInputFiles({ name: '损坏.json', mimeType: 'application/json', buffer: Buffer.from('{') })
   await expect(backupStatus(page)).toContainText('备份内容不完整或已损坏')
   await expect(backupDialog(page)).toBeHidden()
