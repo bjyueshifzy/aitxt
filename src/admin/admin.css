@@ -27,9 +27,25 @@
 .admin-table :is(td, thead th) { white-space: nowrap; }
 .admin-table a { display: inline-block; color: var(--green-dark); }
 .admin-table .admin-chapter-link { text-decoration: underline; text-underline-offset: 3px; }
+.admin-chapter-actions { display: flex; flex-wrap: wrap; gap: 6px 15px; }
 .admin-table tbody th span { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 400; }
 .admin-number { font-variant-numeric: tabular-nums; }
 .admin-empty { padding: 28px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+.admin-draft-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.admin-draft-panel { padding: 19px; min-width: 0; border: 1px solid #d9e3d9; border-radius: 12px; background: var(--paper); }
+.admin-draft-panel h2 { font-size: 17px; }
+.admin-draft-note { margin-top: 5px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.admin-draft-form { display: grid; gap: 8px; margin-top: 16px; }
+.admin-draft-form label { margin-top: 5px; font-size: 14px; font-weight: 700; }
+.admin-draft-form :is(input, textarea) { width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid #9caea1; border-radius: 8px; color: var(--ink); background: #fbfcfa; font: inherit; }
+.admin-draft-form textarea { resize: vertical; line-height: 1.6; }
+.admin-draft-form [aria-invalid="true"] { border-color: #9c3732; }
+.admin-draft-error { color: #852b25; font-size: 13px; line-height: 1.55; }
+.admin-draft-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.admin-draft-preview { --reader-font-size: 20px; --reader-line-height: 1.95; }
+.admin-preview-heading { margin: 16px 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.admin-preview-heading h3 { margin-block: 6px; color: var(--green-dark); font: 800 28px/1.35 var(--serif); overflow-wrap: anywhere; }
+.admin-draft-preview .reader-text { white-space: pre-line; }
 
 @media (max-width: 640px) {
   .admin-container { width: calc(100% - 28px); }
@@ -39,4 +55,7 @@
   .admin-table { font-size: 13px; }
   .admin-table :is(th, td) { padding: 10px 8px; }
   .admin-table th:first-child { padding-left: 14px; }
+  .admin-chapter-actions { flex-direction: column; align-items: flex-start; }
+  .admin-draft-grid { grid-template-columns: 1fr; }
+  .admin-draft-panel { padding: 14px; }
 }
