@@ -53,4 +53,5 @@ GitHub Actions 在预装浏览器和系统依赖的官方 Playwright 镜像中�
 - [浏览器验收环境记录](docs/acceptance-08.md)
 - [移除阅读记录确认验收](docs/acceptance-09.md)
 - [第 4 轮段落书签计划](docs/iteration-04.md) · [验收记录](docs/acceptance-10.md)
+- [站点管理需求](docs/admin-prd.md) · [第 5 轮计划](docs/iteration-05.md) · [验收记录](docs/acceptance-11.md)
 - [首轮计划](docs/iteration-01.md) · [首轮验收与交付记录](docs/acceptance-01.md)
