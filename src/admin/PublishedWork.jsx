@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { usePageTitle } from '../page-title.js'
 import { getPublishedWork } from './catalog.js'
-import { adminPath } from './paths.js'
+import { adminChapterDraftPath, adminPath } from './paths.js'
 
 function CatalogLink() {
   return <Link className="admin-return admin-catalog-link" to={adminPath}><ArrowLeft size={16} aria-hidden="true" />返回作品目录</Link>
@@ -35,13 +35,16 @@ function PublishedChapters({ work }) {
         </header>
         {work.chapters.length ? (
           <table className="admin-table" aria-labelledby="published-chapters-title">
-            <thead><tr><th scope="col">章号</th><th scope="col">标题</th><th scope="col">阅读页</th></tr></thead>
+            <thead><tr><th scope="col">章号</th><th scope="col">标题</th><th scope="col">操作</th></tr></thead>
             <tbody>
               {work.chapters.map((chapter) => (
                 <tr key={chapter.number}>
                   <td className="admin-number">{chapter.number}</td>
                   <th scope="row">{chapter.title}</th>
-                  <td><Link className="admin-chapter-link" to={chapter.readerPath} aria-label={`查看前台章节「${chapter.title}」`}>查看前台章节</Link></td>
+                  <td><div className="admin-chapter-actions">
+                    <Link className="admin-chapter-link" to={chapter.readerPath} aria-label={`查看前台章节「${chapter.title}」`}>查看前台章节</Link>
+                    <Link className="admin-chapter-link" to={adminChapterDraftPath(work.id, chapter.number)} aria-label={`编辑草稿「${chapter.title}」`}>编辑草稿</Link>
+                  </div></td>
                 </tr>
               ))}
             </tbody>

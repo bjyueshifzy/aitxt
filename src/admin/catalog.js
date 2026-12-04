@@ -20,3 +20,17 @@ export function getPublishedWork(id) {
     })),
   }
 }
+
+export function getPublishedChapter(id, number) {
+  const book = getBook(id)
+  const chapter = book?.chapters.find((entry) => String(entry.number) === number)
+  if (!chapter) return null
+  return {
+    bookTitle: book.title,
+    author: book.author,
+    number: chapter.number,
+    title: chapter.title,
+    body: chapter.paragraphs.join('\n\n'),
+    readerPath: chapterPath(book, chapter),
+  }
+}

@@ -5,6 +5,7 @@ import { usePageTitle } from '../page-title.js'
 import { listPublishedWorks } from './catalog.js'
 import { adminWorkPath } from './paths.js'
 import { AdminNotFound, PublishedWork } from './PublishedWork.jsx'
+import { ChapterDraft } from './ChapterDraft.jsx'
 import './admin.css'
 
 const works = listPublishedWorks()
@@ -86,6 +87,7 @@ export default function AdminApp() {
         <Routes>
           <Route index element={<PublishedCatalog query={query} setQuery={setQuery} />} />
           <Route path="works/:bookId" element={<PublishedWork />} />
+          <Route path="works/:bookId/chapters/:chapterNumber/draft" element={<ChapterDraft />} />
           <Route path="*" element={<AdminNotFound />} />
         </Routes>
       </main>
