@@ -56,4 +56,5 @@ GitHub Actions 在预装浏览器和系统依赖的官方 Playwright 镜像中�
 - [站点管理需求](docs/admin-prd.md) · [第 5 轮计划](docs/iteration-05.md) · [验收记录](docs/acceptance-11.md)
 - [管理端章节核对验收](docs/acceptance-12.md)
 - [本地章节草稿验收](docs/acceptance-13.md)
+- [章节草稿对照验收](docs/acceptance-14.md)
 - [首轮计划](docs/iteration-01.md) · [首轮验收与交付记录](docs/acceptance-01.md)
