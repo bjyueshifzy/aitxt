@@ -30,6 +30,7 @@ export function getPublishedChapter(id, number) {
     author: book.author,
     number: chapter.number,
     title: chapter.title,
+    paragraphs: chapter.paragraphs,
     body: chapter.paragraphs.join('\n\n'),
     readerPath: chapterPath(book, chapter),
   }

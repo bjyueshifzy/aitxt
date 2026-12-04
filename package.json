@@ -1,12 +1,13 @@
 {
   "name": "juanjian",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "review:chapter": "node build/review-chapter-revision.js",
     "test": "playwright test"
   },
   "engines": {
