@@ -1,13 +1,13 @@
 import { copyFile, mkdir, writeFile } from 'node:fs/promises'
 import { books } from '../src/data/catalog.js'
-import { adminPath } from '../src/admin/paths.js'
+import { adminPath, adminWorkPath } from '../src/admin/paths.js'
 
 const output = new URL('../dist/', import.meta.url)
 const shell = new URL('index.html', output)
 const routes = ['discover', 'shelf', adminPath.slice(1)]
 
 for (const book of books) {
-  routes.push(`book/${book.id}`)
+  routes.push(`book/${book.id}`, adminWorkPath(book.id).slice(1))
   for (const chapter of book.chapters) {
     routes.push(`read/${book.id}/${chapter.number}`)
   }

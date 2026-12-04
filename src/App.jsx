@@ -60,7 +60,7 @@ export function App() {
     <>
       <PageNavigation />
       <Routes>
-        <Route path={adminPath} element={<Suspense fallback={<p className="sr-only" role="status">正在载入站点管理…</p>}><AdminApp /></Suspense>} />
+        <Route path={`${adminPath}/*`} element={<Suspense fallback={<p className="sr-only" role="status">正在载入站点管理…</p>}><AdminApp /></Suspense>} />
         <Route element={<ReadingSite />}>
           <Route path="read/:bookId/:chapterNumber" element={<Reader />} />
           <Route element={<SiteLayout />}>
