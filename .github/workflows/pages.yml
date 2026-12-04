@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   browser-tests:
-    uses: ./.github/workflows/quality.yml
+    uses: ./.github/workflows/browser-tests.yml
 
   publish:
     needs: browser-tests
