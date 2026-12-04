@@ -1,8 +1,9 @@
 import { getBook } from './data/catalog.js'
-import { bookmarkRecord, defaultPreferences, positionRecord, preferenceRecord, validPreference } from './library-storage.js'
+import { bookmarkRecord, defaultPreferences, paragraphBookmarkRecord, positionRecord, preferenceRecord, validPreference } from './library-storage.js'
+import { parseParagraphBookmarkId, readParagraphBookmark } from './paragraph-bookmarks.js'
 
 const format = 'juanjian-library'
-const version = 1
+const version = 2
 const maxBytes = 256 * 1024
 
 function isObject(value) {
@@ -13,9 +14,9 @@ function invalidBackup() {
   return new Error('备份内容不完整或已损坏。请选择卷间导出的 JSON 文件。')
 }
 
-export function downloadBackup({ bookmarks, positions, preferences }) {
+export function downloadBackup({ bookmarks, paragraphBookmarks, positions, preferences }) {
   const createdAt = new Date().toISOString()
-  const payload = JSON.stringify({ format, version, createdAt, bookmarks, positions, preferences }, null, 2)
+  const payload = JSON.stringify({ format, version, createdAt, bookmarks, paragraphBookmarks, positions, preferences }, null, 2)
   const url = URL.createObjectURL(new Blob([payload], { type: 'application/json;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
@@ -37,10 +38,12 @@ export async function readBackup(file) {
   }
 
   if (!isObject(data) || data.format !== format) throw invalidBackup()
-  if (data.version !== version) throw new Error('此备份格式版本暂不受支持。')
+  if (data.version !== 1 && data.version !== version) throw new Error('此备份格式版本暂不受支持。')
   if (!isObject(data.bookmarks) || !isObject(data.positions) || !isObject(data.preferences)) throw invalidBackup()
+  if (data.version === version && !isObject(data.paragraphBookmarks)) throw invalidBackup()
 
   const bookmarks = {}
+  const paragraphBookmarks = {}
   const positions = {}
   const preferences = {}
   let skipped = 0
@@ -49,6 +52,16 @@ export async function readBackup(file) {
     if (!Number.isFinite(savedAt)) throw invalidBackup()
     if (!getBook(id)) skipped += 1
     else bookmarks[id] = savedAt
+  }
+
+  if (data.version === version) {
+    for (const [id, value] of Object.entries(data.paragraphBookmarks)) {
+      const target = parseParagraphBookmarkId(id)
+      const bookmark = readParagraphBookmark(value)
+      if (!target || !bookmark) throw invalidBackup()
+      if (!getBook(target.bookId)?.chapters[target.chapterNumber - 1]) skipped += 1
+      else paragraphBookmarks[id] = { ...bookmark, updatedAt: Math.min(bookmark.updatedAt, Date.now()) }
+    }
   }
 
   for (const [id, chapters] of Object.entries(data.positions)) {
@@ -76,22 +89,31 @@ export async function readBackup(file) {
     preferences[name] = value
   }
 
-  return { bookmarks, positions, preferences, skipped }
+  return { bookmarks, paragraphBookmarks, positions, preferences, skipped }
 }
 
 export function planRestore(current, backup, {
   restoreBookmarks = true,
+  restoreParagraphBookmarks = true,
   restorePositions = true,
   restorePreferences = true,
 } = {}) {
   const changes = {}
-  const counts = { bookmarks: 0, positions: 0, preferences: 0 }
+  const counts = { bookmarks: 0, paragraphBookmarks: 0, positions: 0, preferences: 0 }
 
   if (restoreBookmarks) {
     for (const [id, savedAt] of Object.entries(backup.bookmarks)) {
       if (Object.hasOwn(current.bookmarks, id)) continue
       changes[bookmarkRecord(id)] = savedAt
       counts.bookmarks += 1
+    }
+  }
+
+  if (restoreParagraphBookmarks) {
+    for (const [id, value] of Object.entries(backup.paragraphBookmarks)) {
+      if (Object.hasOwn(current.paragraphBookmarks, id)) continue
+      changes[paragraphBookmarkRecord(id)] = value
+      counts.paragraphBookmarks += 1
     }
   }
 

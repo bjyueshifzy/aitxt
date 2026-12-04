@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { planRestore } from './library-backup.js'
-import { addRecords, bookmarkRecord, clearHistoryRecord, isLibraryStorageEvent, libraryData, persistRecords, positionRecord, preferenceRecord, readLibrary } from './library-storage.js'
+import { addRecords, bookmarkRecord, clearHistoryRecord, isLibraryStorageEvent, libraryData, paragraphBookmarkRecord, persistRecords, positionRecord, preferenceRecord, readLibrary } from './library-storage.js'
+import { readParagraphBookmark } from './paragraph-bookmarks.js'
 
 const LibraryContext = createContext(null)
 
@@ -19,7 +20,7 @@ export function LibraryProvider({ children }) {
       if (stored.storageAvailable) current.current = stored
     }
     const previous = current.current
-    if (canWrite && !canWrite(previous.records)) return
+    if (canWrite && !canWrite(previous.records)) return false
     const entries = addRecords(previous, changes)
 
     try {
@@ -27,6 +28,7 @@ export function LibraryProvider({ children }) {
     } catch {
       updateState(persistRecords({ ...previous, storageAvailable: false }, entries))
     }
+    return true
   }, [updateState])
 
   useEffect(() => {
@@ -61,6 +63,16 @@ export function LibraryProvider({ children }) {
     writeRecords({ [bookmarkRecord(bookId)]: saved ? Date.now() : null })
   }
 
+  function addParagraphBookmark(id, value) {
+    const name = paragraphBookmarkRecord(id)
+    return writeRecords({ [name]: value }, (records) => !readParagraphBookmark(records[name]?.value))
+  }
+
+  function removeParagraphBookmark(id) {
+    const name = paragraphBookmarkRecord(id)
+    writeRecords({ [name]: null }, (records) => Boolean(records[name]?.value))
+  }
+
   function removeHistory(bookId) {
     writeRecords({ [clearHistoryRecord(bookId)]: Date.now() })
   }
@@ -85,7 +97,7 @@ export function LibraryProvider({ children }) {
     }
   }
 
-  const value = { ...libraryData(state), storageAvailable: state.storageAvailable, savePosition, setBookmark, removeHistory, changePreferences, restoreBackup }
+  const value = { ...libraryData(state), storageAvailable: state.storageAvailable, savePosition, setBookmark, addParagraphBookmark, removeParagraphBookmark, removeHistory, changePreferences, restoreBackup }
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>
 }
 

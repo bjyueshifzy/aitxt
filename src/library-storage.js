@@ -1,9 +1,11 @@
 import { books } from './data/catalog.js'
+import { parseParagraphBookmarkId, readParagraphBookmark } from './paragraph-bookmarks.js'
 
 const legacyKey = 'juanjian.library.v1'
 const previousPrefix = 'juanjian.library.v2.'
 const prefix = 'juanjian.library.v3.'
 const batchPrefix = `${prefix}batch.`
+const paragraphBookmarkPrefix = 'paragraphBookmarks.'
 
 export const fontSizes = [16, 18, 20, 22, 24, 26]
 export const themes = [
@@ -19,6 +21,7 @@ export const lineSpacings = [
 export const defaultPreferences = { fontSize: 20, theme: 'paper', lineSpacing: 'standard' }
 
 export const bookmarkRecord = (bookId) => `bookmarks.${bookId}`
+export const paragraphBookmarkRecord = (id) => `${paragraphBookmarkPrefix}${id}`
 export const positionRecord = (bookId, chapter) => `positions.${bookId}.${chapter}`
 export const clearHistoryRecord = (bookId) => `cleared.${bookId}`
 export const preferenceRecord = (name) => `preferences.${name}`
@@ -101,10 +104,20 @@ function recordOrNull(value) {
 function readStorage() {
   const storage = localStorage
   const records = readPrevious(storage)
+  const keys = Object.keys(storage)
+  const batches = keys.filter((key) => key.startsWith(batchPrefix)).sort().map((key) => [key, objectOrEmpty(parse(storage.getItem(key)))])
+  const names = new Set(recordNames)
 
-  const batches = Object.keys(storage).filter((key) => key.startsWith(batchPrefix)).sort().map((key) => [key, objectOrEmpty(parse(storage.getItem(key)))])
+  function addParagraphBookmarkName(name) {
+    if (name.startsWith(paragraphBookmarkPrefix) && parseParagraphBookmarkId(name.slice(paragraphBookmarkPrefix.length))) names.add(name)
+  }
 
-  for (const name of recordNames) {
+  for (const key of keys) {
+    if (key.startsWith(prefix)) addParagraphBookmarkName(key.slice(prefix.length))
+  }
+  for (const [, batch] of batches) Object.keys(batch).forEach(addParagraphBookmarkName)
+
+  for (const name of names) {
     const direct = recordOrNull(parse(storage.getItem(`${prefix}${name}`)))
 
     if (direct) records[name] = direct
@@ -131,6 +144,7 @@ export function isLibraryStorageEvent(key) {
 
 export function libraryData({ records }) {
   const bookmarks = {}
+  const paragraphBookmarks = {}
   const history = {}
   const positions = {}
   const preferences = { ...defaultPreferences }
@@ -162,7 +176,13 @@ export function libraryData({ records }) {
     if (validPreference(name, value)) preferences[name] = value
   }
 
-  return { bookmarks, history, positions, preferences }
+  for (const [name, { value }] of Object.entries(records)) {
+    if (!name.startsWith(paragraphBookmarkPrefix)) continue
+    const bookmark = readParagraphBookmark(value)
+    if (bookmark) paragraphBookmarks[name.slice(paragraphBookmarkPrefix.length)] = bookmark
+  }
+
+  return { bookmarks, paragraphBookmarks, history, positions, preferences }
 }
 
 export function addRecords(state, changes) {

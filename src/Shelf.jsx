@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, Bookmark, BookOpen, Clock, Search, X } from 'lucide-react'
+import { ArrowRight, Bookmark, BookOpen, Clock, MapPin, Search, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Cover } from './components/Discovery.jsx'
 import { readingAction } from './components/LibraryActions.jsx'
 import { OfflineReading } from './components/OfflineReading.jsx'
 import { ShelfBackup } from './components/ShelfBackup.jsx'
-import { getBook, matchingBooks } from './data/catalog.js'
+import { chapterPath, getBook, matchingBooks } from './data/catalog.js'
 import { entriesByRecent, useLibrary } from './library.jsx'
 import { usePageTitle } from './page-title.js'
+import { parseParagraphBookmarkId } from './paragraph-bookmarks.js'
 
 export function RecentReading() {
   const { history } = useLibrary()
@@ -67,9 +68,30 @@ function ShelfRow({ book, position, isHistory, onRemove }) {
   )
 }
 
+function ParagraphBookmarkRow({ id, bookmark, onRemove }) {
+  const { bookId, chapterNumber } = parseParagraphBookmarkId(id)
+  const book = getBook(bookId)
+  const chapter = book?.chapters[chapterNumber - 1]
+
+  return (
+    <li className="shelf-row">
+      {book ? <Cover book={book} compact /> : <div className="empty-icon" aria-hidden="true"><MapPin size={22} /></div>}
+      <div className="shelf-book">
+        {book ? <Link className="shelf-title" to={`/book/${bookId}`}>{book.title}</Link> : <strong>作品已下架</strong>}
+        <p>第 {chapterNumber} 章 · {chapter?.title ?? '章节已下架'}</p>
+        <p className="paragraph-bookmark-excerpt">{bookmark.excerpt}</p>
+      </div>
+      <div className="shelf-actions">
+        {chapter && <Link className="button button-primary" to={`${chapterPath(book, chapter)}?bookmark=${encodeURIComponent(id)}`} aria-label={`打开段落书签「${bookmark.excerpt}」`}><MapPin size={16} aria-hidden="true" />打开段落书签</Link>}
+        <button className="icon-button" type="button" aria-label={`移除段落书签「${bookmark.excerpt}」`} title="移除段落书签" onClick={() => onRemove(id)}><X size={18} aria-hidden="true" /></button>
+      </div>
+    </li>
+  )
+}
+
 export function Shelf() {
   usePageTitle('我的书架')
-  const { bookmarks, history, removeHistory, setBookmark } = useLibrary()
+  const { bookmarks, paragraphBookmarks, history, removeHistory, removeParagraphBookmark, setBookmark } = useLibrary()
   const [params] = useSearchParams()
   const [query, setQuery] = useState('')
   const [pendingRemoval, setPendingRemoval] = useState(null)
@@ -77,15 +99,19 @@ export function Shelf() {
   const searchInput = useRef(null)
   const removalDialog = useRef(null)
   const removalTrigger = useRef(null)
-  const isHistory = params.get('view') === 'history'
-  const records = entriesByRecent(isHistory ? history : bookmarks)
+  const view = params.get('view')
+  const isHistory = view === 'history'
+  const isParagraphs = view === 'paragraphs'
+  const isCollection = !isHistory && !isParagraphs
+  const records = entriesByRecent(isParagraphs ? paragraphBookmarks : isHistory ? history : bookmarks)
   const bookmarkCount = Object.keys(bookmarks).length
   const historyCount = Object.keys(history).length
-  const hasRecords = bookmarkCount + historyCount > 0
+  const paragraphBookmarkCount = Object.keys(paragraphBookmarks).length
+  const hasRecords = bookmarkCount + historyCount + paragraphBookmarkCount > 0
   const matchingIds = query.trim() ? new Set(matchingBooks({ query }).map(({ id }) => id)) : null
-  const results = matchingIds ? records.filter(([id]) => matchingIds.has(id)) : records
+  const results = matchingIds ? records.filter(([id]) => matchingIds.has(isParagraphs ? parseParagraphBookmarkId(id).bookId : id)) : records
   const noMatches = records.length > 0 && results.length === 0
-  const EmptyIcon = noMatches ? Search : isHistory ? Clock : Bookmark
+  const EmptyIcon = noMatches ? Search : isParagraphs ? MapPin : isHistory ? Clock : Bookmark
   const canRemove = pendingRemoval && Object.hasOwn(history, pendingRemoval.id)
 
   function clearFilter() {
@@ -122,15 +148,21 @@ export function Shelf() {
     setPendingRemoval(null)
   }
 
+  function removeSavedParagraph(id) {
+    removeParagraphBookmark(id)
+    activeTab.current?.focus()
+  }
+
   return (
     <div className="container interior-page shelf-page">
       <header className="page-heading">
         <h1>我的书架</h1>
-        <p>收藏与阅读进度保存在当前浏览器中。</p>
+        <p>收藏、段落书签与阅读进度保存在当前浏览器中。</p>
       </header>
       <nav className="shelf-tabs" aria-label="书架视图">
-        <Link ref={isHistory ? undefined : activeTab} to="/shelf" aria-current={isHistory ? undefined : 'page'}><Bookmark size={17} aria-hidden="true" />我的收藏 <span>{bookmarkCount}</span></Link>
+        <Link ref={isCollection ? activeTab : undefined} to="/shelf" aria-current={isCollection ? 'page' : undefined}><Bookmark size={17} aria-hidden="true" />我的收藏 <span>{bookmarkCount}</span></Link>
         <Link ref={isHistory ? activeTab : undefined} to="/shelf?view=history" aria-current={isHistory ? 'page' : undefined}><Clock size={17} aria-hidden="true" />最近阅读 <span>{historyCount}</span></Link>
+        <Link ref={isParagraphs ? activeTab : undefined} to="/shelf?view=paragraphs" aria-current={isParagraphs ? 'page' : undefined}><MapPin size={17} aria-hidden="true" />段落书签 <span>{paragraphBookmarkCount}</span></Link>
       </nav>
       {(hasRecords || query) && (
         <div className="search-field shelf-search" role="search" aria-label="书架筛选">
@@ -142,20 +174,22 @@ export function Shelf() {
               <X size={16} aria-hidden="true" />
             </button>
           )}
-          <p className="sr-only" role="status">{matchingIds ? `找到 ${results.length} 部作品` : ''}</p>
+          <p className="sr-only" role="status">{matchingIds ? `找到 ${results.length} ${isParagraphs ? '条书签' : '部作品'}` : ''}</p>
         </div>
       )}
       {results.length ? (
         <ul className="shelf-list">
-          {results.map(([id]) => <ShelfRow key={id} book={getBook(id)} position={history[id]} isHistory={isHistory} onRemove={requestRemoval} />)}
+          {results.map(([id, value]) => isParagraphs
+            ? <ParagraphBookmarkRow key={id} id={id} bookmark={value} onRemove={removeSavedParagraph} />
+            : <ShelfRow key={id} book={getBook(id)} position={history[id]} isHistory={isHistory} onRemove={requestRemoval} />)}
         </ul>
       ) : (
         <div className="empty-state">
           <div className="empty-icon"><EmptyIcon size={25} aria-hidden="true" /></div>
-          {noMatches ? <h2>没有找到匹配作品</h2> : (
+          {noMatches ? <h2>{isParagraphs ? '没有找到匹配的书签' : '没有找到匹配作品'}</h2> : (
             <>
-              <h2>{isHistory ? '还没有阅读记录' : '书架还是空的'}</h2>
-              <p>{isHistory ? '打开一章，你的阅读进度就会出现在这里。' : '在作品详情加入书架，下次来这里打开。'}</p>
+              <h2>{isParagraphs ? '还没有段落书签' : isHistory ? '还没有阅读记录' : '书架还是空的'}</h2>
+              <p>{isParagraphs ? '在章节阅读工具中添加书签，下次就能从这里回到原文。' : isHistory ? '打开一章，你的阅读进度就会出现在这里。' : '在作品详情加入书架，下次来这里打开。'}</p>
               <Link className="button button-primary" to="/discover">去书库看看<ArrowRight size={17} aria-hidden="true" /></Link>
             </>
           )}

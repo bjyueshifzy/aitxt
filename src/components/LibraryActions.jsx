@@ -43,7 +43,7 @@ export function StorageNotice() {
   return (
     <p className="storage-notice" role="status">
       <CircleAlert size={18} aria-hidden="true" />
-      浏览器暂时无法保存数据，收藏、进度和设置仅在当前页面会话中有效。
+      浏览器暂时无法保存数据，收藏、段落书签、进度和设置仅在当前页面会话中有效。
     </p>
   )
 }

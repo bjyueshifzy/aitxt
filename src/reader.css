@@ -35,6 +35,7 @@
 }
 
 html:has(.reader) { background: var(--reader-bg); }
+html:has(.reader-bookmark-preview) { overflow-anchor: none; }
 .reader { min-height: 100dvh; color: var(--reader-ink); background: var(--reader-bg); }
 .reader :focus-visible { outline-color: var(--reader-accent); }
 .reader-toolbar { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--reader-line); background: var(--reader-panel); }
@@ -63,6 +64,9 @@ html:has(.reader) { background: var(--reader-bg); }
 .reader-toolbar progress::-webkit-progress-bar { background: transparent; }
 .reader-toolbar progress::-webkit-progress-value { background: var(--reader-accent); }
 .reader-toolbar progress::-moz-progress-bar { background: var(--reader-accent); }
+.reader-bookmark-feedback { position: absolute; right: max(14px, calc((100% - 1040px) / 2)); top: calc(100% + 8px); margin: 0; font-size: 13px; color: var(--reader-ink); }
+.reader-bookmark-feedback:not(:empty), .reader-bookmark-notice { padding: 8px 12px; border: 1px solid var(--reader-line); border-radius: 8px; background: var(--reader-panel); }
+.reader-bookmark-notice { margin: 0 0 18px; font-size: 14px; }
 
 .reader-main { width: min(100% - 50px, 720px); margin: 0 auto; padding: 54px 0 54px; scroll-margin-top: 65px; }
 .reader-main .storage-notice { margin: 0 0 15px; }
