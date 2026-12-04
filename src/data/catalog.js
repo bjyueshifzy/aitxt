@@ -1,4 +1,5 @@
 import { stories } from './stories.js'
+import { readLocalBooks } from '../local-books.js'
 
 export const genres = ['奇幻', '言情', '科幻', '悬疑', '都市', '历史']
 
@@ -79,26 +80,53 @@ const catalog = [
 
 export const books = catalog.map((book) => {
   const story = stories[book.id]
-  const characterCount = story.flatMap((chapter) => chapter.paragraphs).join('').replace(/[^\p{L}\p{N}]/gu, '').length
+  const chapters = story.map((chapter, index) => ({
+    ...chapter,
+    number: index + 1,
+    characterCount: countCharacters(chapter.paragraphs),
+  }))
   return {
     ...book,
-    characterCount,
-    chapters: story.map((chapter, index) => ({ ...chapter, number: index + 1 })),
+    characterCount: chapters.reduce((total, chapter) => total + chapter.characterCount, 0),
+    chapters,
   }
 })
 
+export function countCharacters(paragraphs) {
+  return paragraphs.join('').replace(/[^\p{L}\p{N}]/gu, '').length
+}
+
+export function lengthLabel(count) {
+  return `${count.toLocaleString('zh-CN')} 字`
+}
+
+export function readableBooks() {
+  return [...books, ...readLocalBooks()]
+}
+
 export function getBook(id) {
-  return books.find((book) => book.id === id)
+  return (id?.startsWith('local-') ? readLocalBooks() : books).find((book) => book.id === id)
 }
 
-export function chapterPath(book, chapter) {
-  return `/read/${book.id}/${chapter.number}`
+export function bookPath(id) {
+  return id.startsWith('local-') ? `/book/local?book=${id}` : `/book/${id}`
 }
 
-export function matchingBooks({ genre, query = '' } = {}) {
+export function chapterPath(book, chapter, parameters) {
+  const query = new URLSearchParams(parameters)
+  if (book.id.startsWith('local-')) {
+    query.set('book', book.id)
+    query.set('chapter', chapter.number)
+    return `/read/local?${query}`
+  }
+  const path = `/read/${book.id}/${chapter.number}`
+  return query.size ? `${path}?${query}` : path
+}
+
+export function matchingBooks({ genre, query = '', catalog = books } = {}) {
   const terms = query.trim().toLocaleLowerCase('zh-CN').split(/\s+/).filter(Boolean)
 
-  return books.filter((book) => {
+  return catalog.filter((book) => {
     if (genre && book.genre !== genre) return false
     const searchableText = [book.title, book.author, book.genre, book.setting, book.line, book.description]
       .join(' ')

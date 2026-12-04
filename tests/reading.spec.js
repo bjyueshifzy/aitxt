@@ -445,7 +445,7 @@ test('R9 · read legacy v2 chapter positions and respect old bookmark removals',
   await page.reload()
   await expect(page.getByRole('button', { name: '收藏《雾海来信》' })).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByRole('link', { name: /没有落款的人.*读到 42%/ })).toBeVisible()
-  await expect(page.getByRole('link', { name: /海雾起时/ })).toHaveText(/海雾起时$/)
+  await expect(page.getByRole('link', { name: /海雾起时/ }).locator('.chapter-position')).toHaveCount(0)
   await page.getByRole('link', { name: '继续阅读' }).click()
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
 })

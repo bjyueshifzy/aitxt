@@ -15,7 +15,7 @@ import {
   Telescope,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { books, genres } from '../data/catalog.js'
+import { books, bookPath, genres, lengthLabel } from '../data/catalog.js'
 import { useLibrary } from '../library.jsx'
 import { readingAction } from './LibraryActions.jsx'
 
@@ -56,7 +56,7 @@ export function Cover({ book, compact = false, eager = false }) {
 
   return (
     <div className={compact ? 'cover cover-compact' : 'cover'} style={{ backgroundColor: book.theme }} aria-hidden="true">
-      <img
+      {book.cover ? <img
         src={`${path}.webp`}
         srcSet={`${path}-small.webp 236w, ${path}.webp 412w`}
         sizes={sizes}
@@ -65,33 +65,35 @@ export function Cover({ book, compact = false, eager = false }) {
         height="621"
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
-      />
+      /> : <BookOpen className="cover-local-icon" size={compact ? 20 : 40} />}
       {!compact && (
         <div className="cover-type">
           <span className="cover-title">{book.title}</span>
-          <span className="cover-author">{book.author} 著</span>
+          {book.author && <span className="cover-author">{book.author} 著</span>}
         </div>
       )}
     </div>
   )
 }
 
-export function BookCard({ book }) {
+export function BookCard({ book, note }) {
   return (
     <article className="book-card">
-      <Link className="book-card-link" to={`/book/${book.id}`}>
+      <Link className="book-card-link" to={bookPath(book.id)}>
         <Cover book={book} />
         <h3>{book.title}</h3>
         <div className="book-card-meta">
           <span>{book.author}</span><span className="genre-tag">{book.genre}</span>
         </div>
+        <p className="book-card-length">{lengthLabel(book.characterCount)}</p>
+        {note && <p className="book-card-note">{note}</p>}
       </Link>
     </article>
   )
 }
 
-export function BookGrid({ items }) {
-  return <div className="book-grid">{items.map((book) => <BookCard key={book.id} book={book} />)}</div>
+export function BookGrid({ items, notes }) {
+  return <div className="book-grid">{items.map((book) => <BookCard key={book.id} book={book} note={notes?.[book.id]} />)}</div>
 }
 
 const spotlight = [

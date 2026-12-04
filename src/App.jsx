@@ -63,6 +63,7 @@ export function App() {
         <Route path={`${adminPath}/*`} element={<Suspense fallback={<p className="sr-only" role="status">正在载入站点管理…</p>}><AdminApp /></Suspense>} />
         <Route element={<ReadingSite />}>
           <Route path="read/:bookId/:chapterNumber" element={<Reader />} />
+          <Route path="read/local" element={<Reader />} />
           <Route element={<SiteLayout />}>
             <Route index element={<Home />} />
             <Route path="discover" element={<Discover />} />

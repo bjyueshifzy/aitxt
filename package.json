@@ -1,6 +1,6 @@
 {
   "name": "juanjian",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,6 +14,7 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "dependencies": {
+    "fflate": "^0.8.3",
     "lucide-react": "^1.86.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
