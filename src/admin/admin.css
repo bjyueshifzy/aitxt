@@ -32,8 +32,12 @@
 .admin-number { font-variant-numeric: tabular-nums; }
 .admin-empty { padding: 28px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .admin-draft-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.admin-draft-mode { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .admin-draft-panel { padding: 19px; min-width: 0; border: 1px solid #d9e3d9; border-radius: 12px; background: var(--paper); }
 .admin-draft-panel h2 { font-size: 17px; }
+.admin-comparison-heading { margin-bottom: 15px; }
+.admin-comparison-heading h2, .admin-draft-preview > h3 { font-size: 17px; }
+.admin-comparison-heading p { margin-top: 5px; color: var(--muted); font-size: 13px; line-height: 1.55; }
 .admin-draft-note { margin-top: 5px; color: var(--muted); font-size: 13px; line-height: 1.55; }
 .admin-draft-form { display: grid; gap: 8px; margin-top: 16px; }
 .admin-draft-form label { margin-top: 5px; font-size: 14px; font-weight: 700; }
@@ -44,7 +48,7 @@
 .admin-draft-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
 .admin-draft-preview { --reader-font-size: 20px; --reader-line-height: 1.95; }
 .admin-preview-heading { margin: 16px 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
-.admin-preview-heading h3 { margin-block: 6px; color: var(--green-dark); font: 800 28px/1.35 var(--serif); overflow-wrap: anywhere; }
+.admin-preview-title { margin-block: 6px; color: var(--green-dark); font: 800 28px/1.35 var(--serif); overflow-wrap: anywhere; }
 .admin-draft-preview .reader-text { white-space: pre-line; }
 
 @media (max-width: 640px) {
