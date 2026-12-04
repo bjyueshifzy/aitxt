@@ -10,12 +10,18 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pages: write
+  contents: read
 
 jobs:
+  browser-tests:
+    uses: ./.github/workflows/quality.yml
+
   publish:
+    needs: browser-tests
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      pages: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -15,7 +15,7 @@ npm run dev
 
 ## 发布
 
-推送到 `main` 后，GitHub Actions 构建 `/aitxt/` 站点，同步静态文件到 `gh-pages`，并请求 GitHub Pages 更新。发布源为 `gh-pages` 的根目录。也可以在 Actions 中对 `main` 手动运行 **Publish to GitHub Pages**。[公开站点](https://bjyueshifzy.github.io/aitxt/)
+推送到 `main` 后，GitHub Actions 先对该提交运行完整浏览器回归。测试全部通过后才构建 `/aitxt/` 站点、同步到 `gh-pages` 并请求 GitHub Pages 更新。测试失败时保留当前线上版本。也可以在 Actions 中对 `main` 手动运行 **Publish to GitHub Pages**，手动发布同样需要通过完整回归。[公开站点](https://bjyueshifzy.github.io/aitxt/)
 
 ## 验收
 

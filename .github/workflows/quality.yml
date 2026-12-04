@@ -1,9 +1,9 @@
 name: Reading site quality
 
 on:
+  workflow_call:
   push:
     branches:
-      - main
       - develop
       - test
   pull_request:
