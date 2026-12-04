@@ -1,9 +1,10 @@
 import { copyFile, mkdir, writeFile } from 'node:fs/promises'
 import { books } from '../src/data/catalog.js'
+import { adminPath } from '../src/admin/paths.js'
 
 const output = new URL('../dist/', import.meta.url)
 const shell = new URL('index.html', output)
-const routes = ['discover', 'shelf']
+const routes = ['discover', 'shelf', adminPath.slice(1)]
 
 for (const book of books) {
   routes.push(`book/${book.id}`)

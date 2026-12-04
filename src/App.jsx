@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
 import { Link, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { BookOpen, MapPinOff } from 'lucide-react'
 import { Header, Footer } from './components/SiteChrome.jsx'
@@ -8,6 +8,9 @@ import { Shelf } from './Shelf.jsx'
 import { StorageNotice } from './components/LibraryActions.jsx'
 import { LibraryProvider } from './library.jsx'
 import { usePageTitle } from './page-title.js'
+import { adminPath } from './admin/paths.js'
+
+const AdminApp = lazy(() => import('./admin/AdminApp.jsx'))
 
 function PageNavigation() {
   const { pathname } = useLocation()
@@ -37,6 +40,10 @@ function SiteLayout() {
   )
 }
 
+function ReadingSite() {
+  return <LibraryProvider><Outlet /></LibraryProvider>
+}
+
 export function NotFound({ title = '这个页面找不到了', to = '/discover', action = '返回书库' }) {
   usePageTitle(title)
   return (
@@ -50,18 +57,21 @@ export function NotFound({ title = '这个页面找不到了', to = '/discover',
 
 export function App() {
   return (
-    <LibraryProvider>
+    <>
       <PageNavigation />
       <Routes>
-        <Route path="read/:bookId/:chapterNumber" element={<Reader />} />
-        <Route element={<SiteLayout />}>
-          <Route index element={<Home />} />
-          <Route path="discover" element={<Discover />} />
-          <Route path="shelf" element={<Shelf />} />
-          <Route path="book/:bookId" element={<BookDetails />} />
-          <Route path="*" element={<NotFound />} />
+        <Route path={adminPath} element={<Suspense fallback={<p className="sr-only" role="status">正在载入站点管理…</p>}><AdminApp /></Suspense>} />
+        <Route element={<ReadingSite />}>
+          <Route path="read/:bookId/:chapterNumber" element={<Reader />} />
+          <Route element={<SiteLayout />}>
+            <Route index element={<Home />} />
+            <Route path="discover" element={<Discover />} />
+            <Route path="shelf" element={<Shelf />} />
+            <Route path="book/:bookId" element={<BookDetails />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
         </Route>
       </Routes>
-    </LibraryProvider>
+    </>
   )
 }

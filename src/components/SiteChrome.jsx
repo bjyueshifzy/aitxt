@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Bookmark, BookOpen, Search, X } from 'lucide-react'
+import { Bookmark, BookOpen, Search, Settings, X } from 'lucide-react'
 import { Link, NavLink, matchPath, useLocation, useNavigate } from 'react-router-dom'
+import { adminPath } from '../admin/paths.js'
 
 function Brand() {
   return (
@@ -67,6 +68,7 @@ export function Footer() {
         <nav aria-label="页脚导航">
           <Link to="/discover"><BookOpen size={15} aria-hidden="true" />浏览书库</Link>
           <Link to="/shelf"><Bookmark size={15} aria-hidden="true" />我的书架</Link>
+          <Link to={adminPath}><Settings size={15} aria-hidden="true" />站点管理</Link>
         </nav>
       </div>
     </footer>
