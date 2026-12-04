@@ -6,6 +6,12 @@ const reader = '/read/letters-from-the-mist'
 const legacyKey = 'juanjian.library.v1'
 const positionKey = 'juanjian.library.v3.positions.letters-from-the-mist.1'
 const bookmarkKey = 'juanjian.library.v3.bookmarks.letters-from-the-mist'
+const historyRemovalDialog = (page) => page.getByRole('dialog', { name: '移除阅读记录？' })
+
+async function removeReadingHistory(page) {
+  await page.getByRole('button', { name: '移除《雾海来信》的阅读记录' }).click()
+  await historyRemovalDialog(page).getByRole('button', { name: '确认移除' }).click()
+}
 
 test('R1–R3 · browse the showcase, filter genres, search, and open a chapter', async ({ page }) => {
   const errors = []
@@ -117,8 +123,55 @@ test('R5, R7–R8 · persist bookmarks, an exact reading position, and display s
   await expect(page.getByRole('link', { name: /我的收藏/ })).toBeFocused()
   await page.getByRole('link', { name: /最近阅读/ }).click()
   await expect(page.getByRole('link', { name: '继续阅读' })).toHaveAttribute('href', `${reader}/1`)
-  await page.getByRole('button', { name: '移除《雾海来信》的阅读记录' }).click()
+  await removeReadingHistory(page)
   await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()
+})
+
+test('R20 · confirm history removal and preserve the saved book and other reading records', async ({ page, context }) => {
+  const historyPath = '/shelf?view=history'
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto(historyPath)
+  await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({
+    bookmarks: { 'letters-from-the-mist': 123 },
+    history: {
+      'letters-from-the-mist': { chapter: 2, updatedAt: 456, paragraph: 0, offset: 0, percent: 12 },
+      'south-of-the-river': { chapter: 1, updatedAt: 123, paragraph: 0, offset: 0, percent: 24 },
+    },
+  })), legacyKey)
+  await page.reload()
+  const secondTab = await context.newPage()
+  await secondTab.goto(historyPath)
+  const remove = page.getByRole('button', { name: '移除《雾海来信》的阅读记录' })
+  const dialog = historyRemovalDialog(page)
+  const cancel = dialog.getByRole('button', { name: '取消' })
+
+  await remove.focus()
+  await page.keyboard.press('Enter')
+  await expect(cancel).toBeFocused()
+  await expect(dialog).toHaveAccessibleDescription('将移除《雾海来信》的所有章节进度。收藏会保留。')
+  expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  expect(audit.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(remove).toBeFocused()
+  await expect(secondTab.locator('.shelf-row')).toHaveCount(2)
+  await expect(page.getByRole('link', { name: '雾海来信', exact: true })).toBeVisible()
+
+  await remove.click()
+  await cancel.click()
+  await expect(remove).toBeFocused()
+  await removeReadingHistory(page)
+  await expect(page.getByRole('link', { name: /^最近阅读/ })).toBeFocused()
+  await expect(page.locator('.shelf-row')).toHaveCount(1)
+  await expect(secondTab.getByRole('link', { name: '雾海来信', exact: true })).toHaveCount(0)
+  await expect(secondTab.getByRole('link', { name: '江南慢', exact: true })).toBeVisible()
+
+  await page.reload()
+  await expect(page.locator('.shelf-row')).toHaveCount(1)
+  await page.getByRole('link', { name: /^我的收藏/ }).click()
+  await expect(page.getByRole('link', { name: '雾海来信', exact: true })).toBeVisible()
+  await expect(page.getByRole('progressbar')).toHaveCount(0)
 })
 
 test('R5 · malformed storage recovers and unavailable storage permits in-session use', async ({ page, context }) => {
@@ -330,7 +383,7 @@ test('R5, R8 · read legacy records and keep an explicit removal after reload', 
   await page.reload()
   await expect(page.getByRole('heading', { name: '书架还是空的' })).toBeVisible()
   await page.getByRole('link', { name: /最近阅读/ }).click()
-  await page.getByRole('button', { name: '移除《雾海来信》的阅读记录' }).click()
+  await removeReadingHistory(page)
   await page.reload()
   await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()
 })
@@ -375,7 +428,7 @@ test('R9 · maintain both chapter positions across tabs, navigation, and reload'
 
   await otherChapter.close()
   await page.goto('/shelf?view=history')
-  await page.getByRole('button', { name: '移除《雾海来信》的阅读记录' }).click()
+  await removeReadingHistory(page)
   await page.reload()
   await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()
   await page.goto(novel)
@@ -413,7 +466,7 @@ test('R9 · a delayed scroll save cannot restore history cleared from another ta
     window.dispatchEvent(new Event('scroll'))
   })
   await expect.poll(() => reading.locator('progress').evaluate((element) => element.value)).toBeGreaterThan(0)
-  await remove.click()
+  await removeReadingHistory(page)
   await reading.clock.runFor(350)
   await page.reload()
   await expect(page.getByRole('heading', { name: '还没有阅读记录' })).toBeVisible()

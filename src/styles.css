@@ -231,6 +231,8 @@ h1, h2, h3, p { margin: 0; }
 .button-primary:hover { background: var(--green-dark); }
 .button-secondary { border-color: #dce5dc; background: #fff; color: var(--green-dark); }
 .button-secondary:hover, .button-secondary[aria-pressed="true"] { background: #eef3eb; border-color: #aabfb3; }
+.button-danger { background: #963a30; color: #fff; }
+.button-danger:hover { background: #852b25; }
 .spotlight-primary { background: #f1f4df; color: #203c31; }
 .spotlight-primary svg:last-child { margin-left: 8px; }
 .spotlight-primary:hover { background: #fffef1; }
@@ -489,20 +491,21 @@ h1, h2, h3, p { margin: 0; }
 .shelf-backup h2 { font-size: 16px; }
 .shelf-backup p, .backup-message { color: var(--muted); font-size: 13px; line-height: 1.7; }
 .shelf-backup-row p { margin-top: 4px; }
-.shelf-backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.shelf-backup-actions .button { min-height: 42px; }
+.shelf-backup-actions, .shelf-dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.shelf-backup-actions .button, .shelf-dialog-actions .button { min-height: 42px; }
 .backup-message:not(:empty) { margin-top: 10px; }
-.backup-dialog { width: min(440px, calc(100% - 28px)); max-height: calc(100% - 28px); padding: 20px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--paper); }
-.backup-dialog::backdrop { background: #101b18a8; }
-.backup-dialog h2 { margin-bottom: 8px; font-size: 20px; }
+.shelf-dialog { width: min(440px, calc(100% - 28px)); max-height: calc(100% - 28px); padding: 20px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--paper); }
+.shelf-dialog::backdrop { background: #101b18a8; }
+.shelf-dialog h2 { margin-bottom: 8px; font-size: 20px; }
+.shelf-dialog p { color: var(--muted); font-size: 13px; line-height: 1.7; }
 .backup-preview { margin-top: 12px; padding: 10px 12px; border-radius: 7px; background: var(--soft); overflow-wrap: anywhere; }
 .backup-preview .backup-file { color: var(--ink); font-weight: 700; }
 .backup-options { margin-top: 8px; padding-top: 4px; border-top: 1px solid #c9d7ca; }
 .backup-settings { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; color: var(--ink); font-size: 13px; line-height: 1.6; cursor: pointer; }
 .backup-settings input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--green); }
 .backup-settings small { display: block; color: var(--muted); font-size: inherit; }
-.backup-dialog .backup-problem { margin-top: 10px; color: #852b25; }
-.backup-dialog-actions { justify-content: flex-end; margin-top: 14px; }
+.shelf-dialog .backup-problem { margin-top: 10px; color: #852b25; }
+.shelf-dialog-actions { justify-content: flex-end; margin-top: 14px; }
 .icon-button { display: inline-grid; place-items: center; flex: none; width: 41px; height: 41px; padding: 0; border: 1px solid var(--line); border-radius: 8px; color: var(--green-dark); background: transparent; }
 .icon-button:hover { background: #eaf1e9; }
 

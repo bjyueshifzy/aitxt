@@ -32,17 +32,10 @@ export function RecentReading() {
 }
 
 function ShelfRow({ book, position, isHistory, onRemove }) {
-  const { removeHistory, setBookmark } = useLibrary()
   const chapter = position && book.chapters[position.chapter - 1]
   const percentage = position && Math.floor(position.percent)
   const action = readingAction(book, position)
   const removeLabel = isHistory ? `移除《${book.title}》的阅读记录` : `取消收藏《${book.title}》`
-
-  function removeRecord() {
-    if (isHistory) removeHistory(book.id)
-    else setBookmark(book.id, false)
-    onRemove()
-  }
 
   return (
     <li className="shelf-row">
@@ -64,7 +57,7 @@ function ShelfRow({ book, position, isHistory, onRemove }) {
           type="button"
           aria-label={removeLabel}
           title={isHistory ? removeLabel : undefined}
-          onClick={removeRecord}
+          onClick={(event) => onRemove(book, event.currentTarget)}
         >
           <X size={18} aria-hidden="true" />
           {!isHistory && '取消收藏'}
@@ -76,11 +69,14 @@ function ShelfRow({ book, position, isHistory, onRemove }) {
 
 export function Shelf() {
   usePageTitle('我的书架')
-  const { bookmarks, history } = useLibrary()
+  const { bookmarks, history, removeHistory, setBookmark } = useLibrary()
   const [params] = useSearchParams()
   const [query, setQuery] = useState('')
+  const [pendingRemoval, setPendingRemoval] = useState(null)
   const activeTab = useRef(null)
   const searchInput = useRef(null)
+  const removalDialog = useRef(null)
+  const removalTrigger = useRef(null)
   const isHistory = params.get('view') === 'history'
   const records = entriesByRecent(isHistory ? history : bookmarks)
   const bookmarkCount = Object.keys(bookmarks).length
@@ -90,11 +86,40 @@ export function Shelf() {
   const results = matchingIds ? records.filter(([id]) => matchingIds.has(id)) : records
   const noMatches = records.length > 0 && results.length === 0
   const EmptyIcon = noMatches ? Search : isHistory ? Clock : Bookmark
+  const canRemove = pendingRemoval && Object.hasOwn(history, pendingRemoval.id)
 
   function clearFilter() {
     setQuery('')
     const focusTarget = hasRecords ? searchInput : activeTab
     focusTarget.current?.focus()
+  }
+
+  function requestRemoval(book, trigger) {
+    if (!isHistory) {
+      setBookmark(book.id, false)
+      activeTab.current?.focus()
+      return
+    }
+
+    removalTrigger.current = trigger
+    setPendingRemoval(book)
+    removalDialog.current.returnValue = ''
+    removalDialog.current.showModal()
+  }
+
+  function confirmRemoval() {
+    if (!canRemove) return
+    removeHistory(pendingRemoval.id)
+    removalDialog.current.close('removed')
+  }
+
+  function finishRemoval(event) {
+    if (event.currentTarget.open) return
+    const trigger = removalTrigger.current
+    const focusTarget = event.currentTarget.returnValue === 'removed' || !trigger?.isConnected ? activeTab.current : trigger
+    focusTarget?.focus()
+    removalTrigger.current = null
+    setPendingRemoval(null)
   }
 
   return (
@@ -122,7 +147,7 @@ export function Shelf() {
       )}
       {results.length ? (
         <ul className="shelf-list">
-          {results.map(([id]) => <ShelfRow key={id} book={getBook(id)} position={history[id]} isHistory={isHistory} onRemove={() => activeTab.current?.focus()} />)}
+          {results.map(([id]) => <ShelfRow key={id} book={getBook(id)} position={history[id]} isHistory={isHistory} onRemove={requestRemoval} />)}
         </ul>
       ) : (
         <div className="empty-state">
@@ -136,6 +161,16 @@ export function Shelf() {
           )}
         </div>
       )}
+      <dialog className="shelf-dialog" ref={removalDialog} aria-labelledby="remove-history-title" aria-describedby="remove-history-description" onClose={finishRemoval}>
+        <h2 id="remove-history-title">移除阅读记录？</h2>
+        <p id="remove-history-description">
+          {canRemove ? `将移除《${pendingRemoval.title}》的所有章节进度。收藏会保留。` : '这部作品的阅读记录已移除。'}
+        </p>
+        <div className="shelf-dialog-actions">
+          <button className="button button-secondary" type="button" onClick={() => removalDialog.current.close()}>取消</button>
+          <button className="button button-danger" type="button" onClick={confirmRemoval} disabled={!canRemove}>确认移除</button>
+        </div>
+      </dialog>
       <ShelfBackup />
       <OfflineReading />
     </div>
