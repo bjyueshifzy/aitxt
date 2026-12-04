@@ -59,24 +59,41 @@ function restorePosition(body, position) {
   window.scrollTo(0, clamp(y, 0, range))
 }
 
-export function useReaderPosition(book, chapter, body, layout) {
+function restoreVisiblePosition(body, position, bookmarkParagraph) {
+  if (bookmarkParagraph === null) {
+    restorePosition(body, position)
+    return
+  }
+
+  const paragraph = body.children[bookmarkParagraph]
+  const y = paragraph ? window.scrollY + paragraph.getBoundingClientRect().top - viewportAnchor() : 0
+  window.scrollTo(0, clamp(y, 0, scrollRange()))
+}
+
+export function useReaderPosition(book, chapter, body, layout, bookmarkParagraph) {
   const { positions, savePosition } = useLibrary()
   const initial = useRef(positions[book.id]?.[chapter.number] ?? startingPosition)
   const latest = useRef(initial.current)
   const pending = useRef(null)
   const previousLayout = useRef(layout)
+  const previewParagraph = useRef(bookmarkParagraph)
+  const programmaticScrollY = useRef(null)
   const [progress, setProgress] = useState(Math.floor(initial.current.percent))
 
   useLayoutEffect(() => {
     const readingBody = body.current
-    restorePosition(readingBody, initial.current)
+    restoreVisiblePosition(readingBody, initial.current, bookmarkParagraph)
+    if (bookmarkParagraph === null) {
+      const { paragraph, offset, percent } = initial.current
+      savePosition(book.id, chapter.number, { paragraph, offset, percent })
+    } else {
+      readingBody.children[bookmarkParagraph]?.focus({ preventScroll: true })
+      programmaticScrollY.current = window.scrollY
+    }
     setProgress(Math.floor(measurePosition(readingBody).percent))
-    const { paragraph, offset, percent } = initial.current
-    savePosition(book.id, chapter.number, { paragraph, offset, percent })
 
     let timer = 0
     let viewportWidth = window.innerWidth
-    let resizedScrollY = null
 
     function flush() {
       window.clearTimeout(timer)
@@ -91,16 +108,17 @@ export function useReaderPosition(book, chapter, body, layout) {
       if (width === viewportWidth) return false
 
       viewportWidth = width
-      restorePosition(readingBody, latest.current)
-      resizedScrollY = window.scrollY
+      restoreVisiblePosition(readingBody, latest.current, previewParagraph.current)
+      programmaticScrollY.current = window.scrollY
       setProgress(Math.floor(measurePosition(readingBody).percent))
       return true
     }
 
     function onScroll() {
-      // The browser may dispatch a scroll event as part of the viewport change.
-      if (onResize() || window.scrollY === resizedScrollY) return
-      resizedScrollY = null
+      // Opening a bookmark and reflowing the page both move the viewport programmatically.
+      if (onResize() || window.scrollY === programmaticScrollY.current) return
+      programmaticScrollY.current = null
+      previewParagraph.current = null
       pending.current = { ...measurePosition(readingBody), updatedAt: Date.now() }
       latest.current = pending.current
       setProgress(Math.floor(pending.current.percent))
@@ -123,22 +141,30 @@ export function useReaderPosition(book, chapter, body, layout) {
       document.removeEventListener('visibilitychange', onVisibilityChange)
       flush()
     }
-  }, [body, book.id, chapter.number, savePosition])
+  }, [body, book.id, chapter.number, bookmarkParagraph, savePosition])
 
   useLayoutEffect(() => {
     if (previousLayout.current === layout) return
     previousLayout.current = layout
-    restorePosition(body.current, latest.current)
+    restoreVisiblePosition(body.current, latest.current, previewParagraph.current)
+    programmaticScrollY.current = window.scrollY
     setProgress(Math.floor(measurePosition(body.current).percent))
   }, [body, layout])
 
   function restart() {
     window.scrollTo(0, 0)
+    programmaticScrollY.current = window.scrollY
     pending.current = null
     latest.current = startingPosition
     setProgress(0)
-    savePosition(book.id, chapter.number, startingPosition)
+    if (previewParagraph.current === null) savePosition(book.id, chapter.number, startingPosition)
+    else previewParagraph.current = -1
   }
 
-  return { progress, restart }
+  function currentParagraph() {
+    const paragraph = previewParagraph.current
+    return paragraph !== null && paragraph >= 0 ? paragraph : measurePosition(body.current).paragraph
+  }
+
+  return { progress, restart, currentParagraph }
 }

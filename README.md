@@ -26,13 +26,14 @@ npm test
 
 完整验收涵盖 Chromium 桌面和手机视口、Firefox 桌面与 WebKit 手机视口。Playwright 会用 `.playwright-dist/` 中的独立构建在端口 4173 启动验收预览。若环境已提供 Chromium，可以设定 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 后选择 `desktop` 和 `mobile` 项目执行。
 
-GitHub Actions 在预装浏览器和系统依赖的官方 Playwright 镜像中运行。升级锁文件中的 Playwright 时，同步更新 [CI 镜像的版本和摘要](.github/workflows/quality.yml)。
+GitHub Actions 在预装浏览器和系统依赖的官方 Playwright 镜像中运行。升级锁文件中的 Playwright 时，同步更新 [CI 镜像的版本和摘要](.github/workflows/browser-tests.yml)。
 
 ## 内容与本地数据
 
 - 书目位于 `src/data/catalog.js`，小说正文位于 `src/data/stories.js`。增补章节时沿用既有作品标识和章节编号，保留深链接及阅读进度。作品及署名为本项目创作的演示内容，插画由生成式图像工具制作后转换为响应式 WebP。
-- 收藏、逐章进度与排版设置保存在当前浏览器的 `localStorage`，同一浏览器的标签页同步更新。已有版本保存的书架和最近章节会继续读取。浏览器阻止写入时，收藏和阅读进度可在当前页面会话使用。
-- 在「我的书架」的「书架备份」中可以导出 JSON 文件。恢复时补回缺失的收藏和较新的章节进度，也可以取消勾选阅读设置以保留本机排版。
+- 收藏、段落书签、逐章进度与排版设置保存在当前浏览器的 `localStorage`，同一浏览器的标签页同步更新。浏览器阻止写入时，数据可在当前页面会话使用。
+- 用阅读工具中的「书签」标记当前段落，在「我的书架」的「段落书签」视图打开原文。回看过程中继续滚动会记录新读点。
+- 在「我的书架」的「书架备份」中可以导出 JSON 文件。格式 2 包含段落书签，格式 1 仍可恢复。恢复时可以单独选择收藏、书签、进度和阅读设置。
 - HTTPS 或 localhost 上的生产构建提供「离线阅读」。在书架下载离线版后，可以断网打开作品与章节。移除离线版可释放内容缓存，阅读记录仍保存在浏览器。
 - 开发、测试和发布由 `develop`、`test`、`main` 分支依次承接。功能和修复分支在本地合并后清理。
 
@@ -51,4 +52,5 @@ GitHub Actions 在预装浏览器和系统依赖的官方 Playwright 镜像中�
 - [按类别恢复备份验收](docs/acceptance-07.md)
 - [浏览器验收环境记录](docs/acceptance-08.md)
 - [移除阅读记录确认验收](docs/acceptance-09.md)
+- [第 4 轮段落书签计划](docs/iteration-04.md) · [验收记录](docs/acceptance-10.md)
 - [首轮计划](docs/iteration-01.md) · [首轮验收与交付记录](docs/acceptance-01.md)

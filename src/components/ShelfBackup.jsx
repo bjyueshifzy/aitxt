@@ -4,11 +4,12 @@ import { downloadBackup, planRestore, readBackup } from '../library-backup.js'
 import { lineSpacings, themes } from '../library-storage.js'
 import { useLibrary } from '../library.jsx'
 
-const allRestoreOptions = { restoreBookmarks: true, restorePositions: true, restorePreferences: true }
+const allRestoreOptions = { restoreBookmarks: true, restoreParagraphBookmarks: true, restorePositions: true, restorePreferences: true }
 
-function restoreSummary({ bookmarks, positions, preferences }) {
+function restoreSummary({ bookmarks, paragraphBookmarks, positions, preferences }) {
   const items = []
   if (bookmarks) items.push(`${bookmarks} 部收藏`)
+  if (paragraphBookmarks) items.push(`${paragraphBookmarks} 条段落书签`)
   if (positions) items.push(`${positions} 章进度`)
   if (preferences) items.push('阅读设置')
   return items.join('、')
@@ -68,7 +69,7 @@ export function ShelfBackup() {
       <div className="shelf-backup-row">
         <div>
           <h2 id="shelf-backup-title">书架备份</h2>
-          <p>将收藏、逐章进度和阅读设置存为文件，换浏览器时可以恢复。</p>
+          <p>将收藏、段落书签、逐章进度和阅读设置存为文件，换浏览器时可以恢复。</p>
         </div>
         <div className="shelf-backup-actions">
           <button className="button button-secondary" type="button" onClick={() => downloadBackup(library)}>
@@ -87,7 +88,7 @@ export function ShelfBackup() {
         restoreButton.current?.focus()
       }}>
         <h2 id="restore-title">恢复书架备份</h2>
-        <p id="restore-description">补回缺失的收藏，采用较新的章节进度。</p>
+        <p id="restore-description">补回缺失的收藏和段落书签，采用较新的章节进度。</p>
         {choice && (
           <div className="backup-preview">
             <p className="backup-file">{choice.name}</p>
@@ -96,6 +97,10 @@ export function ShelfBackup() {
               <label className="backup-settings">
                 <input type="checkbox" name="restoreBookmarks" checked={options.restoreBookmarks} onChange={changeOption} />
                 <span>恢复收藏</span>
+              </label>
+              <label className="backup-settings">
+                <input type="checkbox" name="restoreParagraphBookmarks" checked={options.restoreParagraphBookmarks} onChange={changeOption} />
+                <span>恢复段落书签</span>
               </label>
               <label className="backup-settings">
                 <input type="checkbox" name="restorePositions" checked={options.restorePositions} onChange={changeOption} />
