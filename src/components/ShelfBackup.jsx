@@ -82,7 +82,7 @@ export function ShelfBackup() {
       </div>
       <div className="backup-message" role="status">{loading ? '正在读取备份…' : message}</div>
 
-      <dialog className="backup-dialog" ref={dialog} aria-labelledby="restore-title" aria-describedby="restore-description" onClose={() => {
+      <dialog className="shelf-dialog" ref={dialog} aria-labelledby="restore-title" aria-describedby="restore-description" onClose={() => {
         setChoice(null)
         restoreButton.current?.focus()
       }}>
@@ -113,7 +113,7 @@ export function ShelfBackup() {
           </div>
         )}
         {problem && <p className="backup-problem" role="alert">{problem}</p>}
-        <div className="shelf-backup-actions backup-dialog-actions">
+        <div className="shelf-dialog-actions">
           <button className="button button-secondary" type="button" onClick={() => dialog.current.close()}>取消</button>
           <button className="button button-primary" type="button" onClick={confirmRestore} disabled={!preview}>确认恢复</button>
         </div>

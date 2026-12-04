@@ -50,4 +50,5 @@ GitHub Actions 在预装浏览器和系统依赖的官方 Playwright 镜像中�
 - [备份恢复选项验收](docs/acceptance-06.md)
 - [按类别恢复备份验收](docs/acceptance-07.md)
 - [浏览器验收环境记录](docs/acceptance-08.md)
+- [移除阅读记录确认验收](docs/acceptance-09.md)
 - [首轮计划](docs/iteration-01.md) · [首轮验收与交付记录](docs/acceptance-01.md)
